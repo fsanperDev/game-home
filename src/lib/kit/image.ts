@@ -76,3 +76,9 @@ export async function rotateImage(src: string, dir: 1 | -1): Promise<string> {
   const webp = canvas.toDataURL('image/webp', 0.92);
   return webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/png');
 }
+
+/** Proporción ancho/alto de una imagen. */
+export async function imageRatio(src: string): Promise<number> {
+  const img = await loadImage(src);
+  return img.naturalWidth / Math.max(1, img.naturalHeight);
+}

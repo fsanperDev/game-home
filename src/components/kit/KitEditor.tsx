@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { ARCADE_GAMES, type ArcadeGameId } from '../../lib/arcadeStore';
 import { useViewOnlyMode } from '../../lib/editLock';
-import { dataUrlKb, prepareImage, rotateImage } from '../../lib/kit/image';
+import { dataUrlKb, imageRatio, prepareImage, rotateImage } from '../../lib/kit/image';
 import {
   CARD_PRESETS,
   cardSlots,
@@ -112,7 +112,7 @@ export function KitEditor({ gameId, onClose }: { gameId: ArcadeGameId; onClose: 
   const assign = (key: DropKey, src: string) =>
     update((k) => {
       const prev = readArt(k, key);
-      writeArt(k, key, { ...prev, image: src, x: 50, y: 50, zoom: 1, fit: prev.fit ?? (key === 'table' ? 'cover' : 'cover') });
+      writeArt(k, key, { ...prev, image: src, x: 50, y: 50, zoom: 1, fit: prev.fit ?? defaultFit(key) });
       if (!k.library.includes(src)) k.library = [src, ...k.library].slice(0, 120);
     });
   const drag = useImageDrag((key, src) => {
@@ -131,7 +131,7 @@ export function KitEditor({ gameId, onClose }: { gameId: ArcadeGameId; onClose: 
         k.library = [...imgs.filter((i) => !k.library.includes(i)), ...k.library].slice(0, 120);
         if (target) {
           const prev = readArt(k, target);
-          writeArt(k, target, { ...prev, image: imgs[0], x: 50, y: 50, zoom: 1, fit: prev.fit ?? 'cover' });
+          writeArt(k, target, { ...prev, image: imgs[0], x: 50, y: 50, zoom: 1, fit: prev.fit ?? defaultFit(target) });
         }
       });
       if (target) setSel(target);
@@ -179,7 +179,7 @@ export function KitEditor({ gameId, onClose }: { gameId: ArcadeGameId; onClose: 
     update((k) => {
       keys.forEach((key, i) => {
         const src = k.library[i % k.library.length];
-        writeArt(k, key, { ...readArt(k, key), image: src, x: 50, y: 50, zoom: 1, fit: readArt(k, key).fit ?? 'cover' });
+        writeArt(k, key, { ...readArt(k, key), image: src, x: 50, y: 50, zoom: 1, fit: readArt(k, key).fit ?? defaultFit(key) });
       });
     });
     toast.success(`${keys.length} piezas rellenadas con tu biblioteca`);
@@ -332,7 +332,7 @@ export function KitEditor({ gameId, onClose }: { gameId: ArcadeGameId; onClose: 
                   draggable={false}
                   {...drag.sourceProps(src)}
                   className={cn(
-                    'size-16 cursor-grab rounded-xl object-cover ring-1 ring-white/10 select-none active:cursor-grabbing lg:size-full lg:aspect-square',
+                    'size-16 cursor-grab rounded-xl bg-black/40 object-contain ring-1 ring-white/10 select-none active:cursor-grabbing lg:size-full lg:aspect-square',
                     drag.picked === src && 'ring-3 ring-violet-400',
                   )}
                 />
@@ -415,6 +415,9 @@ export function KitEditor({ gameId, onClose }: { gameId: ArcadeGameId; onClose: 
     </div>
   );
 }
+
+/** Encuadre inicial: la imagen se ve entera (salvo el tapete, que cubre la mesa). */
+const defaultFit = (key: DropKey): ArtFit => (key === 'table' ? 'cover' : 'contain');
 
 type SlotProps = (key: DropKey) => Record<string, unknown>;
 type SlotClass = (key: DropKey) => string;
@@ -568,6 +571,25 @@ function CardShapePanel({ kit, update, readOnly }: { kit: GameKit; update: Updat
       k.cards.shape.height = Math.round(Math.min(320, Math.max(30, h)));
     });
   const ratio = shape.width / shape.height;
+  const firstImage = kit.cards.back.image ?? Object.values(kit.cards.faces).find((a) => a?.image)?.image ?? null;
+  /** Toma la proporción de la primera imagen de carta y deja todas las caras y el reverso enteros. */
+  async function fitToImages() {
+    if (!firstImage) return;
+    try {
+      const r = await imageRatio(firstImage);
+      update((k) => {
+        const w = k.cards.shape.width;
+        const f = Math.min(1, 240 / w, 320 / (w / r));
+        k.cards.shape.width = Math.round(Math.max(30, w * f));
+        k.cards.shape.height = Math.round(Math.max(30, Math.min(320, (w / r) * f)));
+        for (const a of Object.values(k.cards.faces)) if (a?.image) Object.assign(a, { fit: 'cover', x: 50, y: 50, zoom: 1 });
+        if (k.cards.back.image) Object.assign(k.cards.back, { fit: 'cover', x: 50, y: 50, zoom: 1 });
+      });
+      toast.success('Las cartas ya tienen la forma de tus imágenes.');
+    } catch {
+      toast.error('No se pudo leer la imagen.');
+    }
+  }
   // La vista previa cabe siempre en su caja: si la carta es grande se dibuja a escala.
   const BOX = 200;
   const scale = Math.min(1, BOX / shape.height, BOX / shape.width);
@@ -625,6 +647,14 @@ function CardShapePanel({ kit, update, readOnly }: { kit: GameKit; update: Updat
         <label className="flex items-center gap-2 text-xs text-zinc-300">
           <input type="checkbox" checked={lock} onChange={(e) => setLock(e.target.checked)} className="accent-violet-500" /> Mantener proporción
         </label>
+        {!readOnly && firstImage && (
+          <div className="flex flex-wrap items-center gap-2 rounded-xl bg-violet-500/10 p-2">
+            <span className="flex-1 text-[11px] text-violet-100">¿Tus imágenes se ven cortadas? Pon las cartas con la forma de tus imágenes y que se vean enteras.</span>
+            <Button size="sm" variant="secondary" onClick={() => void fitToImages()}>
+              Ajustar a mis imágenes
+            </Button>
+          </div>
+        )}
         <div className="flex flex-wrap gap-1.5">
           {CARD_PRESETS.map((p) => (
             <button
