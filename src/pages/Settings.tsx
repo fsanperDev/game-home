@@ -17,7 +17,6 @@ import {
 import { useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { AiSettings } from '../components/AiSettings';
 import { PageHeader } from '../components/AppShell';
 import { CloudSyncSettings } from '../components/CloudSyncSettings';
 import { DiagnosticLogsSettings } from '../components/DiagnosticLogsSettings';
@@ -44,7 +43,6 @@ type Tab =
   | 'jugadores'
   | 'temas'
   | 'pantalla'
-  | 'ia'
   | 'nube'
   | 'voz'
   | 'partidas'
@@ -55,7 +53,6 @@ const VALID_TABS: Tab[] = [
   'jugadores',
   'temas',
   'pantalla',
-  'ia',
   'nube',
   'voz',
   'partidas',
@@ -542,7 +539,6 @@ export default function Settings() {
           { value: 'jugadores', label: 'Jugadores' },
           { value: 'temas', label: 'Temas y Logo' },
           { value: 'pantalla', label: 'Pantalla' },
-          { value: 'ia', label: 'IA' },
           { value: 'nube', label: 'Nube' },
           { value: 'voz', label: 'Voz' },
           { value: 'partidas', label: 'Partidas' },
@@ -553,7 +549,6 @@ export default function Settings() {
       {tab === 'jugadores' && <PlayersTab viewOnly={viewOnly} />}
       {tab === 'temas' && (viewOnly ? <ViewOnlyLockedNotice sectionName="Temas y Logo" /> : <ThemeLogoSettings />)}
       {tab === 'pantalla' && <DisplaySettings />}
-      {tab === 'ia' && (viewOnly ? <ViewOnlyLockedNotice sectionName="Claves y Proveedores IA" /> : <AiSettings />)}
       {tab === 'nube' && (viewOnly ? <ViewOnlyLockedNotice sectionName="Configuración de Nube" /> : <CloudSyncSettings />)}
       {tab === 'voz' && (viewOnly ? <ViewOnlyLockedNotice sectionName="Comandos de Voz" /> : <VoiceSettings />)}
       {tab === 'partidas' && <MatchesTab viewOnly={viewOnly} />}

@@ -6,7 +6,7 @@ import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { keys } from '../hooks/queries';
-import { AI_PROVIDERS, answerCardsDealtSmart, answerGameRuleQuestionSmart, explainCardEffectSmart, explainHowToPlaySimpleSmart } from '../lib/ai';
+import { buildLocalCardsDealtAnswer, buildLocalSimpleSummaryFallback } from '../lib/sheetAnswers';
 import { SpecialCardThumbnail } from './SpecialCardsSection';
 import { api } from '../lib/api';
 import {
@@ -312,24 +312,11 @@ export function VoiceButton({ sideRailActive = false }: { sideRailActive?: boole
             throw new Error('Indica de qué juego es la carta (ej. «¿Qué hace la carta Sirena del juego Skull King?»).');
           }
 
-          setAiRuleAnswer(null);
-          const { answer, providerLabel } = await explainCardEffectSmart(
-            cmd.cardText,
-            isExactGameMatch ? candidateGame : null,
-            displayGameTitle,
+          throw new Error(
+            isExactGameMatch && candidateGame
+              ? `No encuentro la carta «${cmd.cardText}» en la ficha de ${candidateGame.name}. Puedes añadirla en su sección de Cartas especiales.`
+              : `No encuentro el juego «${displayGameTitle}» en tu catálogo.`,
           );
-          setAiRuleAnswer({
-            gameName: displayGameTitle,
-            question: `Carta «${cmd.cardText}»`,
-            answer,
-            providerLabel,
-            card: null,
-          });
-          setOpen(true);
-          setText('');
-          setHeard('');
-          say(answer);
-          return;
         }
 
         case 'how_to_play': {
@@ -346,7 +333,8 @@ export function VoiceButton({ sideRailActive = false }: { sideRailActive?: boole
             );
           }
           setAiRuleAnswer(null);
-          const { answer, providerLabel } = await explainHowToPlaySimpleSmart(targetGame);
+          const answer = buildLocalSimpleSummaryFallback(targetGame);
+          const providerLabel = 'Ficha del juego';
           setAiRuleAnswer({
             gameName: targetGame.name,
             question: `¿Cómo se juega a ${targetGame.name}?`,
@@ -374,7 +362,8 @@ export function VoiceButton({ sideRailActive = false }: { sideRailActive?: boole
             );
           }
           setAiRuleAnswer(null);
-          const { answer, providerLabel } = await answerCardsDealtSmart(targetGame);
+          const answer = buildLocalCardsDealtAnswer(targetGame);
+          const providerLabel = 'Ficha del juego';
           setAiRuleAnswer({
             gameName: targetGame.name,
             question: `¿Cuántas cartas se reparten en ${targetGame.name}?`,
@@ -432,19 +421,8 @@ export function VoiceButton({ sideRailActive = false }: { sideRailActive?: boole
                 : 'Indica de qué juego es la duda (ej. «En el juego UNO: ¿...?») o ábrela desde una partida en curso.',
             );
           }
-          setAiRuleAnswer(null);
-          const { answer, usedProvider } = await answerGameRuleQuestionSmart(targetGame, cmd.question);
-          setAiRuleAnswer({
-            gameName: targetGame.name,
-            question: cmd.question,
-            answer,
-            providerLabel: AI_PROVIDERS[usedProvider].label,
-          });
-          setOpen(true);
-          setText('');
-          setHeard('');
-          say(answer);
-          return;
+          // Sin IA no hay respuestas libres: se ofrece la lectura de la ficha del juego.
+          throw new Error(`No puedo responder dudas libres. Prueba con «Léeme las reglas de ${targetGame.name}» o «¿Cómo se juega a ${targetGame.name}?».`);
         }
 
         case 'open_timer': {

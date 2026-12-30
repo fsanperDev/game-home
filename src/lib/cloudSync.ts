@@ -8,13 +8,12 @@ import { touchLastEditModification } from './editLock';
  *  - Catálogo completo de Juegos: carátulas/portadas (`image_url`), galerías de fotos (`images`, tanto URLs como fotos Base64 subidas),
  *    cartas y componentes especiales (`special_cards` con sus miniaturas personalizadas), normas, puntuación y enlaces PDF.
  *  - Archivos PDF locales comprimidos (`pdfs`), para que los reglamentos subidos en el PC estén también en el móvil.
- *  - Jugadores, Partidas en curso e historial, Comandos de voz personalizados, Apariencia (Tema/Colores/Logo) y Claves Multi-IA.
+ *  - Jugadores, Partidas en curso e historial, Comandos de voz personalizados, Apariencia (Tema/Colores/Logo) (nunca claves).
  */
 import { imageSyncFingerprint } from '../core/games';
 import seedGamesRaw from '../core/seed-games.json';
 import { settleStatus } from '../engine/scoring';
 import type { GameDoc, MatchDoc, PlayerDoc, Round, SpecialCard } from '../engine/types';
-import { exportAiVaultBundle, importAiVaultBundle } from './ai';
 import { logDiag } from './diagnostics';
 import { getBackup } from './local/backup';
 import { onLocalRepoMutated, type TombstonesMap, type VaultDatabaseSnapshot } from './local/localRepo';
@@ -34,7 +33,6 @@ const SYNC_KEYS = {
   TOKEN: 'gamehome.cloud.token.v1',
   PASS: 'gamehome.cloud.master_pass.v1',
   REMEMBER: 'gamehome.cloud.remember_pass.v1',
-  INC_APIS: 'gamehome.cloud.include_apis.v1',
   AUTO_SYNC: 'gamehome.cloud.auto_sync.v2',
   LAST_SYNC: 'gamehome.cloud.last_sync_iso.v1',
 };
@@ -44,7 +42,6 @@ export interface CloudCredentials {
   syncToken: string;
   masterPass: string;
   rememberMaster: boolean;
-  includeApis: boolean;
   autoSync: boolean;
   lastSyncIso: string;
 }
@@ -65,7 +62,8 @@ export interface CloudSyncStatus {
 export interface VaultPayload extends VaultDatabaseSnapshot {
   schema: 'game-home-vault-v1';
   settingsUpdatedAt?: string;
-  apis?: ReturnType<typeof exportAiVaultBundle>;
+  /** Copias antiguas podían traer datos de IA: se ignoran. */
+  apis?: unknown;
   appearance?: BrandAppearanceState;
   pdfs?: SyncedGamePdfItem[];
   deletedPdfIds?: Record<string, number>;
@@ -113,10 +111,6 @@ export function loadCloudCredentials(): CloudCredentials {
   try {
     const rememberRaw = localStorage.getItem(SYNC_KEYS.REMEMBER);
     const rememberMaster = rememberRaw === null ? true : rememberRaw === '1';
-    const incRaw = localStorage.getItem(SYNC_KEYS.INC_APIS);
-    // Game Home: las claves de IA nunca se suben a la nube (ni cifradas).
-    void incRaw;
-    const includeApis = false;
     const autoRaw = localStorage.getItem(SYNC_KEYS.AUTO_SYNC);
     // Desactivado por defecto en v4.6.1 para que nunca sincronice silenciosamente al abrir sin permiso expreso
     const autoSync = autoRaw === '1';
@@ -130,7 +124,6 @@ export function loadCloudCredentials(): CloudCredentials {
       syncToken,
       masterPass,
       rememberMaster,
-      includeApis,
       autoSync,
       lastSyncIso,
     };
@@ -140,7 +133,6 @@ export function loadCloudCredentials(): CloudCredentials {
       syncToken: '',
       masterPass: sessionMasterPass || '',
       rememberMaster: true,
-      includeApis: false,
       autoSync: false,
       lastSyncIso: '',
     };
@@ -152,7 +144,6 @@ export function saveCloudCredentials(input: {
   syncToken: string;
   masterPass: string;
   rememberMaster?: boolean;
-  includeApis?: boolean;
   autoSync?: boolean;
 }) {
   setStoredWorkerBaseUrl(input.workerBaseUrl);
@@ -162,10 +153,9 @@ export function saveCloudCredentials(input: {
     else localStorage.removeItem(SYNC_KEYS.TOKEN);
 
     const remember = input.rememberMaster !== false;
-    const incApis = false;
     const auto = Boolean(input.autoSync);
     localStorage.setItem(SYNC_KEYS.REMEMBER, remember ? '1' : '0');
-    localStorage.setItem(SYNC_KEYS.INC_APIS, incApis ? '1' : '0');
+    localStorage.removeItem('gamehome.cloud.include_apis.v1');
     localStorage.setItem(SYNC_KEYS.AUTO_SYNC, auto ? '1' : '0');
 
     const cleanPass = (input.masterPass || '').trim();
@@ -649,20 +639,6 @@ export function smartMergeGameHomeSnapshots(localSnap: VaultPayload, remoteSnap:
   const remAppTs = remApp?.updatedAt ? Date.parse(remApp.updatedAt) || 0 : 0;
   const mergedAppearance = remApp && remAppTs >= locAppTs ? remApp : (locApp ?? remApp);
 
-  const mergedProviders = {
-    ...(remoteSnap.apis?.providers ?? {}),
-    ...(localSnap.apis?.providers ?? {}),
-  };
-  const mergedApis =
-    localSnap.apis || remoteSnap.apis
-      ? {
-          preferred:
-            remExportTs >= locExportTs && remoteSnap.apis?.preferred
-              ? remoteSnap.apis.preferred
-              : (localSnap.apis?.preferred ?? remoteSnap.apis?.preferred ?? 'auto'),
-          providers: mergedProviders,
-        }
-      : undefined;
 
   return {
     merged: {
@@ -675,7 +651,6 @@ export function smartMergeGameHomeSnapshots(localSnap: VaultPayload, remoteSnap:
       matches,
       settings: mergedSettings,
       tombstones: tombs,
-      apis: mergedApis,
       appearance: mergedAppearance,
       pdfs: mergedPdfs,
       deletedPdfIds: mergedDeletedPdfs,
@@ -689,7 +664,7 @@ export function smartMergeGameHomeSnapshots(localSnap: VaultPayload, remoteSnap:
   };
 }
 
-async function buildLocalVaultPayload(includeApis: boolean): Promise<VaultPayload> {
+async function buildLocalVaultPayload(): Promise<VaultPayload> {
   const backup = getBackup();
   if (!backup) throw new Error('El almacenamiento IndexedDB no está disponible.');
   const snap = backup.export();
@@ -700,11 +675,10 @@ async function buildLocalVaultPayload(includeApis: boolean): Promise<VaultPayloa
     appearance: exportAppearanceForSync(),
     pdfs,
     deletedPdfIds: getDeletedLocalPdfIds(),
-    ...(includeApis ? { apis: exportAiVaultBundle() } : {}),
   };
 }
 
-async function applyVaultPayloadToLocal(payload: VaultPayload, includeApis: boolean, forceOverwrite = false) {
+async function applyVaultPayloadToLocal(payload: VaultPayload, forceOverwrite = false) {
   const backup = getBackup();
   if (!backup) throw new Error('El almacenamiento IndexedDB no está disponible.');
   await backup.import(payload);
@@ -720,9 +694,6 @@ async function applyVaultPayloadToLocal(payload: VaultPayload, includeApis: bool
   }
   if (payload.appearance) {
     importAppearanceFromSync(payload.appearance, forceOverwrite);
-  }
-  if (includeApis && payload.apis) {
-    importAiVaultBundle(payload.apis, { overwriteExisting: forceOverwrite });
   }
 }
 
@@ -825,7 +796,6 @@ export async function runEncryptedCloudSync(
   const workerBaseUrl = getCleanWorkerBaseUrl(creds.workerBaseUrl);
   const syncToken = (creds.syncToken || '').trim();
   const masterPass = (creds.masterPass || '').trim();
-  const includeApis = creds.includeApis !== false;
 
   if (!workerBaseUrl) throw new Error('1️⃣ Configura primero la URL de tu Cloudflare Worker.');
   if (!syncToken) throw new Error('2️⃣ Introduce el Token del Worker (SYNC_SECRET) en Cerradura 1.');
@@ -845,7 +815,7 @@ export async function runEncryptedCloudSync(
       mode === 'restore-prev' ? `${workerBaseUrl}?vault=1&backup=1` : `${workerBaseUrl}?vault=1`;
 
     if (mode === 'push') {
-      const localSnap = await buildLocalVaultPayload(includeApis);
+      const localSnap = await buildLocalVaultPayload();
       await putEncryptedWithSizeFallback(workerBaseUrl, syncToken, localSnap, masterPass);
       localStorage.setItem(SYNC_KEYS.LAST_SYNC, new Date().toISOString());
       logDiag('info', 'sync', 'push:ok', `Subida forzada completada (${localSnap.games.length} juegos)`, undefined, performance.now() - t0);
@@ -875,7 +845,7 @@ export async function runEncryptedCloudSync(
           : 'ℹ️ La bóveda en la nube está vacía. Pulsa Sincronizar o Subir desde tu primer dispositivo.';
       }
 
-      const localSnap = await buildLocalVaultPayload(includeApis);
+      const localSnap = await buildLocalVaultPayload();
       await putEncryptedWithSizeFallback(workerBaseUrl, syncToken, localSnap, masterPass);
       localStorage.setItem(SYNC_KEYS.LAST_SYNC, new Date().toISOString());
       return `🔒 Primera bóveda cifrada creada (${localSnap.players.length} jugadores · ${localSnap.matches.length} partidas).`;
@@ -884,9 +854,9 @@ export async function runEncryptedCloudSync(
     const remoteSnap = await decryptVaultEnvelope(getData.envelope, masterPass);
 
     if (mode === 'pull' || mode === 'restore-prev') {
-      const preSnap = await buildLocalVaultPayload(includeApis);
+      const preSnap = await buildLocalVaultPayload();
       await saveLocalPreSyncSnapshot(preSnap, mode === 'restore-prev' ? 'Antes de restaurar copia _prev' : 'Antes de descargar desde la nube');
-      await applyVaultPayloadToLocal(remoteSnap, includeApis, true);
+      await applyVaultPayloadToLocal(remoteSnap, true);
       await onRefreshQueries?.();
       localStorage.setItem(SYNC_KEYS.LAST_SYNC, new Date().toISOString());
       logDiag('info', 'sync', `${mode}:ok`, `Descarga completa aplicada (${remoteSnap.games.length} juegos)`, undefined, performance.now() - t0);
@@ -896,12 +866,12 @@ export async function runEncryptedCloudSync(
     }
 
     // Modo 'merge': guardamos SIEMPRE copia de rescate local en este dispositivo antes de tocar nada
-    const localSnap = await buildLocalVaultPayload(includeApis);
+    const localSnap = await buildLocalVaultPayload();
     await saveLocalPreSyncSnapshot(localSnap, 'Antes de sincronización (fusión)');
     const prevSyncTs = creds.lastSyncIso ? Date.parse(creds.lastSyncIso) || 0 : 0;
     const { merged, summary } = smartMergeGameHomeSnapshots(localSnap, remoteSnap, prevSyncTs);
 
-    await applyVaultPayloadToLocal(merged, includeApis, false);
+    await applyVaultPayloadToLocal(merged, false);
     await onRefreshQueries?.();
 
     await putEncryptedWithSizeFallback(workerBaseUrl, syncToken, merged, masterPass);
@@ -988,7 +958,7 @@ export async function undoLastLocalSync(
   if (!saved) {
     throw new Error('Todavía no hay ninguna copia local previa a sincronización en este dispositivo.');
   }
-  await applyVaultPayloadToLocal(saved.payload, true, true);
+  await applyVaultPayloadToLocal(saved.payload, true);
   await onRefreshQueries?.();
   emitSyncState();
   const when = new Date(saved.meta.savedAt).toLocaleString('es-ES');

@@ -241,53 +241,55 @@ export function KitEditor({ gameId, onClose }: { gameId: ArcadeGameId; onClose: 
   return (
     <div className="space-y-4 pb-24" aria-label={`Editor de piezas de ${meta.title}`}>
       {drag.ghostEl}
-      {/* Cabecera */}
-      <div className="flex flex-wrap items-center gap-2">
-        <Button variant="ghost" size="sm" onClick={onClose} aria-label="Volver al Salón">
-          <ArrowLeft className="size-4" /> Salón
+      {/* Cabecera: en el móvil, acciones arriba y el título entero debajo; en tablet y web, todo en una fila. */}
+      <header className="grid grid-cols-[auto_1fr_auto] items-center gap-x-2 gap-y-1 sm:flex sm:flex-wrap">
+        <Button variant="ghost" size="sm" onClick={onClose} aria-label="Volver al Salón" className="col-start-1 row-start-1">
+          <ArrowLeft className="size-4" /> <span className="max-sm:sr-only">Salón</span>
         </Button>
-        <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-bold tracking-[0.2em] uppercase" style={{ color: meta.color }}>
+        <div className="col-span-3 row-start-2 min-w-0 sm:order-none sm:flex-1">
+          <p className="text-[10px] font-bold tracking-[0.2em] uppercase sm:text-[11px]" style={{ color: meta.color }}>
             Piezas del juego
           </p>
-          <h1 className="truncate text-2xl font-black">{meta.title}</h1>
+          <h1 className="text-xl leading-tight font-black break-words sm:truncate sm:text-2xl">{meta.title}</h1>
         </div>
-        <span className="flex items-center gap-1 text-xs text-zinc-400" aria-live="polite">
+        <span className="col-start-2 row-start-1 flex items-center justify-end gap-1 text-xs text-zinc-400 sm:justify-start" aria-live="polite">
           {viewOnly ? (
             <>
               <Lock className="size-3.5" /> Solo lectura
             </>
           ) : saving === 'saving' ? (
             <>
-              <Loader2 className="size-3.5 animate-spin" /> Guardando…
+              <Loader2 className="size-3.5 animate-spin" /> <span className="max-sm:sr-only">Guardando…</span>
             </>
           ) : saving === 'saved' ? (
             <>
-              <Check className="size-3.5 text-emerald-400" /> Guardado
+              <Check className="size-3.5 text-emerald-400" /> <span className="max-sm:sr-only">Guardado</span>
             </>
           ) : null}
         </span>
-        <Button variant="secondary" size="sm" onClick={onExport}>
-          <Download className="size-4" /> Exportar
-        </Button>
-        {!viewOnly && (
-          <>
-            <Button variant="secondary" size="sm" onClick={() => importRef.current?.click()}>
-              <Upload className="size-4" /> Importar
-            </Button>
-            <Button variant="danger" size="sm" onClick={onReset} aria-label="Restablecer piezas">
-              <RotateCcw className="size-4" />
-            </Button>
-          </>
-        )}
+        <div className="col-start-3 row-start-1 flex items-center gap-1.5 sm:gap-2">
+          <Button variant="secondary" size="sm" onClick={onExport} aria-label="Exportar kit" title="Exportar">
+            <Download className="size-4" /> <span className="max-sm:sr-only">Exportar</span>
+          </Button>
+          {!viewOnly && (
+            <>
+              <Button variant="secondary" size="sm" onClick={() => importRef.current?.click()} aria-label="Importar kit" title="Importar">
+                <Upload className="size-4" /> <span className="max-sm:sr-only">Importar</span>
+              </Button>
+              <Button variant="danger" size="sm" onClick={onReset} aria-label="Restablecer piezas" title="Restablecer">
+                <RotateCcw className="size-4" />
+              </Button>
+            </>
+          )}
+        </div>
         <input ref={importRef} type="file" accept="application/json,.json" className="hidden" aria-label="Archivo de kit" onChange={(e) => void onImport(e.target.files?.[0])} />
-      </div>
+      </header>
 
-      <div className="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)_320px]">
+      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_280px] lg:grid-cols-[260px_minmax(0,1fr)_320px]">
         {/* Biblioteca */}
         <section
           aria-label="Biblioteca de imágenes"
-          className="card space-y-2 p-3 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:self-start lg:overflow-y-auto"
+          className="card space-y-2 p-3 md:col-span-2 lg:sticky lg:top-4 lg:col-span-1 lg:max-h-[calc(100dvh-2rem)] lg:self-start lg:overflow-y-auto"
           onDragOver={(e) => e.dataTransfer?.types.includes('Files') && e.preventDefault()}
           onDrop={(e) => {
             const f = filesFromDrop(e);
@@ -380,7 +382,22 @@ export function KitEditor({ gameId, onClose }: { gameId: ArcadeGameId; onClose: 
         </section>
 
         {/* Inspector */}
-        <section aria-label="Pieza seleccionada" className="card space-y-3 p-3 lg:sticky lg:top-4 lg:self-start">
+        <section
+          aria-label="Pieza seleccionada"
+          className={cn(
+            'card space-y-3 p-3 md:sticky md:top-4 md:block md:max-h-[calc(100dvh-2rem)] md:self-start md:overflow-y-auto',
+            sel
+              ? 'max-md:fixed max-md:inset-x-2 max-md:bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] max-md:z-40 max-md:max-h-[62dvh] max-md:overflow-y-auto max-md:shadow-2xl max-md:ring-1 max-md:ring-violet-400/40'
+              : 'max-md:hidden',
+          )}
+        >
+          {sel && (
+            <div className="flex justify-end md:hidden">
+              <Button variant="ghost" size="sm" onClick={() => setSel(null)} aria-label="Cerrar el panel de la pieza">
+                <X className="size-4" /> Cerrar
+              </Button>
+            </div>
+          )}
           {sel ? (
             <Inspector
               gameId={gameId}

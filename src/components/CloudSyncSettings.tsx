@@ -45,7 +45,6 @@ export function CloudSyncSettings() {
   const [syncToken, setSyncToken] = useState(initial.syncToken);
   const [masterPass, setMasterPass] = useState(initial.masterPass);
   const [rememberMaster, setRememberMaster] = useState(initial.rememberMaster);
-  const includeApis = false;
   const [autoSync, setAutoSync] = useState(initial.autoSync);
 
   const [showToken, setShowToken] = useState(false);
@@ -70,7 +69,6 @@ export function CloudSyncSettings() {
       syncToken: syncToken.trim(),
       masterPass: masterPass.trim(),
       rememberMaster,
-      includeApis,
       autoSync,
     };
     saveCloudCredentials(creds);
@@ -185,8 +183,7 @@ export function CloudSyncSettings() {
           <p className="text-xs leading-relaxed text-cyan-100/90">
             Tus jugadores, partidas, ajustes y piezas personalizadas se cifran en tu dispositivo con{' '}
             <b>PBKDF2-SHA256 + AES-256-GCM</b> antes de salir a internet. Tu Contraseña Maestra jamás viaja por la red y
-            Cloudflare KV (<code>GAMEHOME_KV</code>) solo guarda texto cifrado. <b>Tus claves de IA no se suben nunca</b>:
-            se quedan en este navegador y solo van al proveedor que elijas.
+            Cloudflare KV (<code>GAMEHOME_KV</code>) solo guarda texto cifrado.
           </p>
         </div>
       </div>

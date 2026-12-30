@@ -4,14 +4,14 @@
  * - Cada petición de búsqueda de juegos e imágenes (URL objetivo, proxy utilizado, código HTTP, ms de latencia,
  *   Content-Type, primeros caracteres recibidos, si hubo bloqueo CORS o anti-bot Cloudflare, nº de imágenes extraídas).
  * - Fallos de carga de etiquetas `<img>` (URL rota o bloqueada por hotlink/CORS).
- * - Eventos de IA (proveedor, modelo, éxito/error) y de Sincronización en la nube (sin guardar jamás claves ni tokens secretos).
+ * - Eventos de Sincronización en la nube (sin guardar jamás claves ni tokens secretos).
  * - Permite filtrar, copiar y exportar un archivo `.json` o `.txt` completo desde Ajustes › Logs.
  */
 import { useEffect, useState } from 'react';
 import { getCleanWorkerBaseUrl } from './workerUrl';
 
 export type LogLevel = 'info' | 'warn' | 'error';
-export type LogCategory = 'bgg' | 'images' | 'proxy' | 'img-render' | 'ai' | 'sync' | 'system';
+export type LogCategory = 'bgg' | 'images' | 'proxy' | 'img-render' | 'sync' | 'system';
 
 export interface DiagnosticLogEntry {
   id: string;

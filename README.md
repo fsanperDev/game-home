@@ -40,15 +40,13 @@ de Bowsy y de las monedas de 1 y de 5. Esas fotos tampoco se suben al repositori
 
 ## Ajustes de la app
 
-Jugadores · Temas y logo · Pantalla · IA (respuestas sobre reglas) · Nube (sincronizar PC ↔ móvil) · Voz ·
+Jugadores · Temas y logo · Pantalla · Nube (sincronizar PC ↔ móvil) · Voz ·
 Partidas · Espacio · Registros.
 
 ## Privacidad y seguridad
 
 - Todo se guarda **en tu navegador** (IndexedDB). No hay servidor propio.
-- **Claves de IA:** solo en tu navegador y solo se envían al proveedor elegido (Gemini, Groq, Claude u OpenAI).
-  No se suben a la nube ni pasan por el Worker. NVIDIA NIM no está disponible porque no admite llamadas
-  directas desde el navegador.
+- **Sin IA:** la app no usa ni pide claves de ningún proveedor de IA. La voz responde con la ficha del juego guardada.
 - **Nube opcional:** un Worker de Cloudflare tuyo guarda un bloque cifrado en tu dispositivo (PBKDF2 + AES-256-GCM).
   Solo atiende a la web de Game Home y no hace de proxy. Guía: [docs/WORKER.md](docs/WORKER.md).
 - En el repositorio no hay claves ni tokens. CI falla si aparece algo con forma de clave (`sk-ant-`, `sk-`, `AIza`,
@@ -60,7 +58,7 @@ Partidas · Espacio · Registros.
 ```bash
 npm ci
 npm run dev         # http://localhost:5173
-npm test            # pruebas (puntuación, voz, IA, kit de piezas y Worker)
+npm test            # pruebas (juegos, puntuación, voz, kit de piezas y Worker)
 npm run typecheck
 npm run build       # web estática en dist/
 ```

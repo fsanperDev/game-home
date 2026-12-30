@@ -104,6 +104,28 @@ describe('Tratamientos', () => {
     expect(status(s2.bodies.B[0])).toBe('infected');
     expect(status(s2.bodies.B[1])).toBe('vaccinated');
   });
+  it('Contagio elegido a mano: el jugador decide a dónde va cada virus, pero tiene que pasar todos los que pueda', () => {
+    const r1 = organ('red');
+    const r2 = organ('red');
+    const mine = organ('red');
+    const s = setup([treat('contagion')], {
+      A: [slot(mine, virus('red'))],
+      B: [slot(r1)],
+      C: [slot(r2)],
+    });
+    const card = s.hands.A[0].uid;
+    expect(isLegal(s, { t: 'contagion', card, plan: [] })).toBe(false);
+    expect(isLegal(s, { t: 'contagion', card, plan: [{ from: mine.uid, to: { pid: 'A', organ: mine.uid } }] })).toBe(false);
+    const s2 = apply(s, { t: 'contagion', card, plan: [{ from: mine.uid, to: { pid: 'C', organ: r2.uid } }] });
+    expect(status(s2.bodies.C[0])).toBe('infected');
+    expect(status(s2.bodies.B[0])).toBe('free');
+  });
+  it('Descartar varias cartas de la mano a la vez', () => {
+    const s = setup([organ('red'), organ('blue'), organ('green')]);
+    const s2 = apply(s, { t: 'discard', cards: s.hands.A.map((c) => c.uid) });
+    expect(s2.discard.length).toBeGreaterThanOrEqual(3);
+    expect(s2.hands.A).toHaveLength(3);
+  });
   it('Guante de látex: los demás descartan y pierden el turno', () => {
     const s = setup([treat('glove'), organ('red'), organ('blue')]);
     const s2 = apply(s, { t: 'glove', card: s.hands.A[0].uid });

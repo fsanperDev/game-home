@@ -111,7 +111,7 @@ export function DiagnosticLogsSettings() {
         <Activity className="mt-0.5 size-4 shrink-0 text-violet-400" />
         <p>
           Aquí quedan registrados todos los detalles técnicos de las búsquedas de juegos, extracción de imágenes,
-          proxies CORS, Worker de Cloudflare e IA (ocultando siempre tus claves secretas). Puedes lanzar una prueba en
+          proxies CORS y Worker de Cloudflare (ocultando siempre tus claves secretas). Puedes lanzar una prueba en
           vivo abajo y pulsar <b>Exportar .TXT</b> o <b>Exportar .JSON</b> para compartir el fichero de diagnóstico.
         </p>
       </div>
@@ -197,7 +197,6 @@ export function DiagnosticLogsSettings() {
             <option value="bgg">Búsqueda BGG / Wikidata</option>
             <option value="proxy">Proxies CORS / Worker</option>
             <option value="img-render">Renderizado &lt;img&gt;</option>
-            <option value="ai">IA</option>
             <option value="system">Sistema</option>
           </select>
 

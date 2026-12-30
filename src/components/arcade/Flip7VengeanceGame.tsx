@@ -92,6 +92,9 @@ export function Flip7VengeanceGame({ customCover, onBackToLobby }: { customCover
   const [recordInStats, setRecordInStats] = useState(true);
   const [soundOn, setSoundOn] = useState(true);
   const [savedDone, setSavedDone] = useState(false);
+  /** Jugador elegido en Robo, Descarte o Intercambio (paso «¿sobre quién?»). */
+  const [focusPid, setFocusPid] = useState<string | null>(null);
+  useEffect(() => setFocusPid(null), [game?.pending?.t, game?.pending?.chooser, game?.pending && 'first' in game.pending ? game.pending.first?.uid : null]);
 
   const names = useMemo(() => Object.fromEntries(seats.map((s) => [s.id, s.name])), [seats]);
   const seatOf = (pid: string) => seats.find((s) => s.id === pid)!;
@@ -229,6 +232,10 @@ export function Flip7VengeanceGame({ customCover, onBackToLobby }: { customCover
       pickable.add(x.card.uid);
     }
   }
+  /** Jugadores con cartas que se pueden elegir ahora. */
+  const pickPlayers = humanChoosing && p ? seats.map((x) => x.id).filter((id) => faceUpCards(game).some((x) => x.pid === id && pickable.has(x.card.uid))) : [];
+  const focus = focusPid && pickPlayers.includes(focusPid) ? focusPid : pickPlayers.length === 1 ? pickPlayers[0] : null;
+  if (focus) for (const x of faceUpCards(game)) if (x.pid !== focus) pickable.delete(x.card.uid);
 
   function promptText(): string {
     if (!p || !chooser) return '';
@@ -237,9 +244,9 @@ export function Flip7VengeanceGame({ customCover, onBackToLobby }: { customCover
       if (p.card.kind === 'mod') return `${who}: ¿a quién le pones ${cardName(p.card)}?`;
       return `${who}: ¿sobre quién juegas ${cardName(p.card)}?`;
     }
-    if (p.t === 'steal') return `${who}: toca la carta boca arriba que quieres robar.`;
-    if (p.t === 'discard') return `${who}: toca la carta que debe descartar un jugador.`;
-    if (p.t === 'swap') return p.first ? `${who}: ahora toca la carta de otro jugador para intercambiarlas.` : `${who}: toca la primera carta del intercambio.`;
+    if (p.t === 'steal') return `${who}: Robo, ¿a qué jugador le robas una carta?`;
+    if (p.t === 'discard') return `${who}: Descarte, ¿qué jugador descarta una carta? Tú eliges cuál.`;
+    if (p.t === 'swap') return p.first ? `${who}: Intercambio, ¿con la carta de qué otro jugador la cambias?` : `${who}: Intercambio, ¿de qué jugador es la primera carta?`;
     return `${who} hizo Flip 7: ¿suma 15 o resta 15 a otro jugador?`;
   }
 
@@ -269,7 +276,7 @@ export function Flip7VengeanceGame({ customCover, onBackToLobby }: { customCover
       )}
 
       {phase === 'playing' && (
-        <div className="card flex flex-wrap items-center justify-between gap-3 p-4" aria-live="polite">
+        <div className={cn('card sticky top-2 z-20 flex flex-wrap items-center justify-between gap-3 p-4', humanChoosing && 'ring-2 ring-amber-400')} aria-live="polite">
           {game.roundOver ? (
             <>
               <div className="text-sm text-zinc-200">
@@ -295,6 +302,30 @@ export function Flip7VengeanceGame({ customCover, onBackToLobby }: { customCover
                       {pid === p.chooser ? ' (tú)' : ''}
                     </Button>
                   ))}
+                </div>
+              )}
+              {humanChoosing && (p.t === 'steal' || p.t === 'discard' || p.t === 'swap') && (
+                <div className="space-y-2">
+                  <div className="flex flex-wrap gap-2">
+                    {pickPlayers.map((pid) => (
+                      <Button key={pid} variant={focus === pid ? 'primary' : 'secondary'} aria-pressed={focus === pid} onClick={() => setFocusPid(pid)}>
+                        {seatOf(pid).avatar} {seatOf(pid).name}
+                        {pid === p.chooser ? ' (tú)' : ''}
+                      </Button>
+                    ))}
+                  </div>
+                  {focus && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs text-zinc-400">¿Qué carta de {seatOf(focus).name}? (también puedes tocarla en la mesa)</span>
+                      {faceUpCards(game)
+                        .filter((x) => x.pid === focus && pickable.has(x.card.uid))
+                        .map((x) => (
+                          <Button key={x.card.uid} onClick={() => setGame((g) => (g ? chooseCard(g, focus, x.card.uid, names) : g))}>
+                            {cardName(x.card)}
+                          </Button>
+                        ))}
+                    </div>
+                  )}
                 </div>
               )}
               {humanChoosing && p.t === 'brutalFlip7' && (

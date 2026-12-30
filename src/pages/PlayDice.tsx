@@ -8,7 +8,8 @@ import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { PageHeader } from '../components/AppShell';
 import { ArcadeCoverEditorModal, ArcadeGameHeroArt } from '../components/ArcadeVisuals3D';
-import { Flip7ArcadeGame, SieteMediaArcadeGame, SkyjoArcadeGame } from '../components/arcade/ArcadeCardGames';
+import { SieteMediaArcadeGame, SkyjoArcadeGame } from '../components/arcade/ArcadeCardGames';
+import { Flip7Game } from '../components/arcade/Flip7Game';
 import { ArcadeGameSettingsDialog, ArcadeRulesSheet } from '../components/arcade/ArcadeRulesAndSettingsModal';
 import { FarkleGame, MartinettiGame, YahtzeeGame } from '../components/arcade/ClassicDiceGames';
 import { PokerDiceGame } from '../components/arcade/PokerDiceGame';
@@ -125,7 +126,7 @@ export default function PlayDicePage() {
     return <MartinettiGame customCover={customCovers.martinetti} onBackToLobby={backToLobby} />;
   }
   if (activeGameId === 'flip7') {
-    return <Flip7ArcadeGame customCover={customCovers.flip7} onBackToLobby={backToLobby} />;
+    return <Flip7Game customCover={customCovers.flip7} onBackToLobby={backToLobby} />;
   }
   if (activeGameId === 'skyjo') {
     return <SkyjoArcadeGame customCover={customCovers.skyjo} onBackToLobby={backToLobby} />;

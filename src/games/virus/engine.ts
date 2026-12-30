@@ -190,7 +190,8 @@ export type VirusMove =
   | { t: 'medicine'; card: string; organ: string }
   | { t: 'transplant'; card: string; a: { pid: string; organ: string }; b: { pid: string; organ: string } }
   | { t: 'thief'; card: string; from: string; organ: string }
-  | { t: 'contagion'; card: string }
+  /** `plan`: a dónde va cada virus (si no se da, se reparte solo). Hay que trasladar tantos como se pueda. */
+  | { t: 'contagion'; card: string; plan?: ContagionStep[] }
   | { t: 'glove'; card: string }
   | { t: 'error'; card: string; target: string }
   | { t: 'discard'; cards: string[] };
@@ -216,6 +217,8 @@ export function medicineEffect(m: VirusCard, o: OrganSlot): 'cure' | 'vaccinate'
   return st === 'free' ? 'vaccinate' : 'immunize';
 }
 
+export type ContagionStep = { from: string; to: { pid: string; organ: string } };
+
 /** Virus que se pueden contagiar: asignación máxima de mis virus a órganos libres de otros. */
 export function contagionPlan(s: VirusState, pid: string, prefer?: (target: string) => number): { from: string; to: { pid: string; organ: string } }[] {
   const mine = s.bodies[pid].filter((o) => status(o) === 'infected');
@@ -238,6 +241,23 @@ export function contagionPlan(s: VirusState, pid: string, prefer?: (target: stri
   };
   for (let i = 0; i < mine.length; i++) tryAssign(i, new Set());
   return [...match.entries()].map(([j, i]) => ({ from: mine[i].organ.uid, to: { pid: targets[j].pid, organ: targets[j].organ.organ.uid } }));
+}
+
+/** Un reparto de Contagio elegido a mano: virus propios distintos a órganos libres distintos de otros, del color que toca, y tantos como se pueda. */
+export function validContagion(s: VirusState, pid: string, plan: ContagionStep[], max = contagionPlan(s, pid).length): boolean {
+  if (plan.length !== max) return false;
+  const froms = new Set<string>();
+  const tos = new Set<string>();
+  for (const p of plan) {
+    const src = findOrgan(s, pid, p.from);
+    const dst = p.to.pid === pid ? undefined : findOrgan(s, p.to.pid, p.to.organ);
+    if (!src || !dst || status(src) !== 'infected' || status(dst) !== 'free') return false;
+    if (!matches(src.on[0].color, dst.organ.color)) return false;
+    if (froms.has(p.from) || tos.has(`${p.to.pid}:${p.to.organ}`)) return false;
+    froms.add(p.from);
+    tos.add(`${p.to.pid}:${p.to.organ}`);
+  }
+  return true;
 }
 
 /** Comprueba si una jugada es legal. */
@@ -274,8 +294,12 @@ export function isLegal(s: VirusState, m: VirusMove): boolean {
       const o = findOrgan(s, m.from, m.organ);
       return Boolean(o && status(o) !== 'immune' && !hasColor(me, o.organ.color!));
     }
-    case 'contagion':
-      return card.treatment === 'contagion' && contagionPlan(s, pid).length > 0;
+    case 'contagion': {
+      if (card.treatment !== 'contagion') return false;
+      const max = contagionPlan(s, pid).length;
+      if (!max) return false;
+      return !m.plan || validContagion(s, pid, m.plan, max);
+    }
     case 'glove':
       return card.treatment === 'glove';
     case 'error':
@@ -354,7 +378,7 @@ export function apply(state: VirusState, m: VirusMove, names?: Record<string, st
       break;
     }
     case 'contagion': {
-      const plan = contagionPlan(s, pid, prefer);
+      const plan = m.plan ?? contagionPlan(s, pid, prefer);
       s.discard.push(take(m.card));
       for (const p of plan) {
         const src = findOrgan(s, pid, p.from)!;

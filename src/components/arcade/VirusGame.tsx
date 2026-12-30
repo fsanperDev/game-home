@@ -8,6 +8,7 @@ import {
   apply,
   bodyScore,
   cardName,
+  contagionPlan,
   cpuMove,
   currentPlayer,
   healthy,
@@ -16,7 +17,9 @@ import {
   movesFor,
   newGame,
   status,
+  validContagion,
   virusEffect,
+  type ContagionStep,
   type OrganSlot,
   type VirusCard,
   type VirusMove,
@@ -117,6 +120,10 @@ export function VirusGame({ customCover, onBackToLobby }: { customCover?: string
   const [savedDone, setSavedDone] = useState(false);
   const [sel, setSel] = useState<string | null>(null);
   const [firstOrgan, setFirstOrgan] = useState<{ pid: string; organ: string } | null>(null);
+  /** Jugador elegido como destino de la carta (paso 1 de «¿a quién?»). */
+  const [targetPid, setTargetPid] = useState<string | null>(null);
+  /** Reparto del Contagio que va eligiendo el jugador. */
+  const [spread, setSpread] = useState<ContagionStep[] | null>(null);
   const [discarding, setDiscarding] = useState<string[] | null>(null);
   const [revealedFor, setRevealedFor] = useState<string | null>(null);
 
@@ -134,6 +141,8 @@ export function VirusGame({ customCover, onBackToLobby }: { customCover?: string
     setSel(null);
     setFirstOrgan(null);
     setDiscarding(null);
+    setTargetPid(null);
+    setSpread(null);
   }, [game]);
 
   const ranking = useMemo(
@@ -283,7 +292,209 @@ export function VirusGame({ customCover, onBackToLobby }: { customCover?: string
     play(m);
   };
 
-  const directMove = moves.find((m) => m.t === 'organ' || m.t === 'contagion' || m.t === 'glove');
+  const g0: VirusState = game;
+  const directMove = moves.find((m) => m.t === 'organ' || m.t === 'glove');
+  const contagionMove = moves.find((m) => m.t === 'contagion');
+
+  /** Jugadores a los que se puede lanzar la carta elegida (virus, Ladrón, Transplante). */
+  const playersFor = (): string[] => {
+    const out = new Set<string>();
+    for (const m of moves) {
+      if (m.t === 'virus') out.add(m.target);
+      if (m.t === 'thief') out.add(m.from);
+      if (m.t === 'transplant') {
+        if (!firstOrgan) {
+          out.add(m.a.pid);
+          out.add(m.b.pid);
+        } else {
+          const pair = [m.a, m.b];
+          const other = pair.find((x) => !(x.pid === firstOrgan.pid && x.organ === firstOrgan.organ));
+          if (pair.some((x) => x.pid === firstOrgan.pid && x.organ === firstOrgan.organ) && other) out.add(other.pid);
+        }
+      }
+    }
+    return seats.map((x) => x.id).filter((id) => out.has(id));
+  };
+  const organsOf = (pid: string) => g0.bodies[pid].filter((o) => organMove(pid, o.organ.uid));
+  const organLabel = (o: OrganSlot) => `${cardName(o.organ).replace('Órgano ', 'órgano ')}${status(o) === 'free' ? '' : ` (${{ infected: 'infectado', vaccinated: 'vacunado', immune: 'inmune' }[status(o) as 'infected' | 'vaccinated' | 'immune']})`}`;
+
+  function actionPanel() {
+    if (!selCard) {
+      return (
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="flex-1 text-sm text-zinc-200">Toca una carta de tu mano para jugarla. También puedes descartar las que quieras (una, dos o las tres).</p>
+          <Button variant="secondary" onClick={() => setDiscarding([])}>
+            <Trash2 className="size-4" /> Descartar cartas
+          </Button>
+        </div>
+      );
+    }
+    const name = cardName(selCard);
+    const discardBtn = (
+      <Button variant="ghost" onClick={() => setDiscarding([selCard.uid])}>
+        <Trash2 className="size-4" /> Descartar cartas
+      </Button>
+    );
+    if (!moves.length) {
+      return (
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="flex-1 text-sm text-zinc-200">{name}: ahora mismo no se puede jugar. Elige otra o descártala.</p>
+          {discardBtn}
+        </div>
+      );
+    }
+    if (directMove) {
+      return (
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="flex-1 text-sm text-zinc-200">{selCard.kind === 'organ' ? `${name}: va a tu cuerpo.` : `${name}: todos los demás descartan su mano y pierden su próximo turno.`}</p>
+          <Button onClick={() => play(directMove)}>Jugar {name}</Button>
+          {discardBtn}
+        </div>
+      );
+    }
+    if (errorMoves.length) {
+      return (
+        <div className="space-y-2">
+          <p className="text-sm text-zinc-200">Error médico: ¿con quién cambias todo tu cuerpo?</p>
+          <div className="flex flex-wrap gap-2">
+            {errorMoves.map((m) => (
+              <Button key={m.target} variant="secondary" onClick={() => play(m)}>
+                {seatOf(m.target).avatar} {seatOf(m.target).name} · {g0.bodies[m.target].filter(healthy).length} sanos
+              </Button>
+            ))}
+            {discardBtn}
+          </div>
+        </div>
+      );
+    }
+    if (contagionMove) {
+      const plan = spread ?? contagionPlan(g0, turnPid!, (pp) => bodyScore(g0.bodies[pp]));
+      const mine = g0.bodies[turnPid!].filter((o) => status(o) === 'infected');
+      const max = contagionPlan(g0, turnPid!).length;
+      const ok = validContagion(g0, turnPid!, plan, max);
+      const destFor = (o: OrganSlot) => {
+        const used = new Set(plan.filter((x) => x.from !== o.organ.uid).map((x) => `${x.to.pid}:${x.to.organ}`));
+        const out: { pid: string; organ: OrganSlot }[] = [];
+        for (const p of seats) {
+          if (p.id === turnPid) continue;
+          for (const d of g0.bodies[p.id]) {
+            if (status(d) !== 'free' || used.has(`${p.id}:${d.organ.uid}`)) continue;
+            if (virusEffect(o.on[0], d) === 'infect') out.push({ pid: p.id, organ: d });
+          }
+        }
+        return out;
+      };
+      const setDest = (from: string, value: string) => {
+        const rest = plan.filter((x) => x.from !== from);
+        if (value) {
+          const [pid, organ] = value.split('|');
+          rest.push({ from, to: { pid, organ } });
+        }
+        setSpread(rest);
+      };
+      return (
+        <div className="space-y-2">
+          <p className="text-sm text-zinc-200">
+            Contagio: elige a qué órgano libre de otro jugador va cada virus. Hay que trasladar tantos como se pueda ({max}).
+          </p>
+          <div className="space-y-1.5">
+            {mine.map((o) => {
+              const cur = plan.find((x) => x.from === o.organ.uid);
+              return (
+                <label key={o.organ.uid} className="flex flex-wrap items-center gap-2 text-xs text-zinc-300">
+                  <span className="w-44">{cardName(o.on[0])} de tu {organLabel(o).replace(' (infectado)', '')}</span>
+                  <select
+                    className="field h-9 min-w-48 px-2 text-xs"
+                    value={cur ? `${cur.to.pid}|${cur.to.organ}` : ''}
+                    onChange={(e) => setDest(o.organ.uid, e.target.value)}
+                    aria-label={`Destino del ${cardName(o.on[0])}`}
+                  >
+                    <option value="">No lo traslado</option>
+                    {destFor(o).map((d) => (
+                      <option key={`${d.pid}|${d.organ.organ.uid}`} value={`${d.pid}|${d.organ.organ.uid}`}>
+                        {seatOf(d.pid).name} · {organLabel(d.organ)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              );
+            })}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button disabled={!ok} onClick={() => play({ t: 'contagion', card: contagionMove.card, plan })}>
+              Contagiar {plan.length} virus
+            </Button>
+            {!ok && <span className="text-xs text-amber-200">Tienes que trasladar {max} virus (los que se puedan).</span>}
+            {discardBtn}
+          </div>
+        </div>
+      );
+    }
+    if (selCard.kind === 'medicine') {
+      const mine = organsOf(turnPid!);
+      return (
+        <div className="space-y-2">
+          <p className="text-sm text-zinc-200">{name}: ¿sobre cuál de tus órganos?</p>
+          <div className="flex flex-wrap gap-2">
+            {mine.map((o) => (
+              <Button key={o.organ.uid} variant="secondary" onClick={() => tapOrgan(turnPid!, o.organ.uid)}>
+                {hintFor(o)} {organLabel(o)}
+              </Button>
+            ))}
+            {discardBtn}
+          </div>
+        </div>
+      );
+    }
+    // Virus, Ladrón de órganos y Transplante: primero a qué jugador, luego a qué órgano.
+    const players = playersFor();
+    const isTransplant = selCard.treatment === 'transplant';
+    const step = isTransplant ? (firstOrgan ? 'segundo' : 'primer') : '';
+    const pick = targetPid && players.includes(targetPid) ? targetPid : players.length === 1 ? players[0] : null;
+    const question =
+      selCard.kind === 'virus'
+        ? `${name}: ¿a qué jugador se lo lanzas?`
+        : selCard.treatment === 'thief'
+          ? 'Ladrón de órganos: ¿a qué jugador le robas?'
+          : `Transplante: ¿de qué jugador es el ${step} órgano?`;
+    return (
+      <div className="space-y-2">
+        <p className="text-sm text-zinc-200">{question}</p>
+        <div className="flex flex-wrap gap-2">
+          {players.map((pid) => (
+            <Button key={pid} variant={pick === pid ? 'primary' : 'secondary'} aria-pressed={pick === pid} onClick={() => setTargetPid(pid)}>
+              {seatOf(pid).avatar} {seatOf(pid).name}
+              {pid === turnPid ? ' (tú)' : ''}
+            </Button>
+          ))}
+          {firstOrgan && (
+            <Button variant="ghost" onClick={() => setFirstOrgan(null)}>
+              Cambiar el primer órgano
+            </Button>
+          )}
+        </div>
+        {pick && (
+          <>
+            <p className="text-xs text-zinc-400">¿Qué órgano de {seatOf(pick).name}? (también puedes tocarlo en la mesa)</p>
+            <div className="flex flex-wrap gap-2">
+              {organsOf(pick).map((o) => (
+                <Button
+                  key={o.organ.uid}
+                  onClick={() => {
+                    setTargetPid(null);
+                    tapOrgan(pick, o.organ.uid);
+                  }}
+                >
+                  {hintFor(o)} {organLabel(o)}
+                </Button>
+              ))}
+            </div>
+          </>
+        )}
+        <div>{discardBtn}</div>
+      </div>
+    );
+  }
   const errorMoves = moves.filter((m): m is Extract<VirusMove, { t: 'error' }> => m.t === 'error');
 
   return (
@@ -362,7 +573,10 @@ export function VirusGame({ customCover, onBackToLobby }: { customCover?: string
             </div>
           ) : discarding ? (
             <div className="flex flex-wrap items-center gap-2">
-              <p className="flex-1 text-sm text-zinc-200">Toca las cartas que quieres descartar y confirma. Luego robarás hasta tener 3.</p>
+              <p className="flex-1 text-sm text-zinc-200">Toca las cartas que quieres descartar (tantas como quieras) y confirma. Luego robarás hasta tener 3.</p>
+              <Button variant="secondary" onClick={() => setDiscarding(game.hands[turnPid].map((c) => c.uid))}>
+                Todas
+              </Button>
               <Button disabled={!discarding.length} onClick={() => play({ t: 'discard', cards: discarding })}>
                 <Trash2 className="size-4" /> Descartar {discarding.length || ''}
               </Button>
@@ -371,34 +585,7 @@ export function VirusGame({ customCover, onBackToLobby }: { customCover?: string
               </Button>
             </div>
           ) : (
-            <div className="space-y-2">
-              <p className="text-sm text-zinc-200">
-                {!selCard
-                  ? 'Toca una carta de tu mano para ver dónde puedes jugarla, o descarta.'
-                  : !moves.length
-                    ? `${cardName(selCard)}: ahora mismo no se puede jugar. Elige otra o descártala.`
-                    : selCard.treatment === 'transplant'
-                      ? firstOrgan
-                        ? 'Transplante: toca el órgano de otro jugador por el que cambiarlo.'
-                        : 'Transplante: toca el primer órgano (de cualquier jugador).'
-                      : directMove
-                        ? `${cardName(selCard)}: pulsa «Jugar».`
-                        : errorMoves.length
-                          ? 'Error médico: elige con quién cambias tu cuerpo.'
-                          : `${cardName(selCard)}: toca un órgano resaltado.`}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {directMove && <Button onClick={() => play(directMove)}>Jugar {selCard && cardName(selCard)}</Button>}
-                {errorMoves.map((m) => (
-                  <Button key={m.target} variant="secondary" onClick={() => play(m)}>
-                    🔀 Con {seatOf(m.target).name}
-                  </Button>
-                ))}
-                <Button variant="secondary" onClick={() => setDiscarding(sel ? [sel] : [])}>
-                  <Trash2 className="size-4" /> Descartar…
-                </Button>
-              </div>
-            </div>
+            actionPanel()
           )}
         </div>
       )}
@@ -419,6 +606,8 @@ export function VirusGame({ customCover, onBackToLobby }: { customCover?: string
                           if (discarding) setDiscarding((d) => (d!.includes(c.uid) ? d!.filter((x) => x !== c.uid) : [...d!, c.uid]));
                           else {
                             setFirstOrgan(null);
+                            setTargetPid(null);
+                            setSpread(null);
                             setSel((cur) => (cur === c.uid ? null : c.uid));
                           }
                         }

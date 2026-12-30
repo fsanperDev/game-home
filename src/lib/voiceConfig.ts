@@ -104,7 +104,7 @@ export const BUILTIN_VOICE_DOCS: BuiltinCommandDoc[] = [
   },
   {
     id: 'how_to_play',
-    title: '¿Cómo se juega a un juego? (resumen sencillo con IA)',
+    title: '¿Cómo se juega a un juego? (resumen de su ficha)',
     syntax: '¿Cómo se juega a <Juego>?',
     examples: [
       '¿Cómo se juega a Jungo?',
@@ -132,17 +132,7 @@ export const BUILTIN_VOICE_DOCS: BuiltinCommandDoc[] = [
       'Lee las reglas de Cabo',
     ],
   },
-  {
-    id: 'rule_question',
-    title: 'Consultar dudas del reglamento a la IA',
-    syntax: 'Duda: <tu pregunta> · En [el juego] <Juego>, <tu pregunta>',
-    examples: [
-      'Duda: ¿qué pasa si robo y no quiero quedarme la carta?',
-      'En el juego UNO, ¿puedo tirar un +4 si tengo el mismo color?',
-      'En Skyjo: ¿qué ocurre si cierro la ronda pero no soy el que menos tiene?',
-      'Duda en Skull King: ¿quién gana si salen Pirata, Sirena y Skull King a la vez?',
-    ],
-  },
+
   {
     id: 'dice_score',
     title: 'Anotar casilla en Dados (Negros, Rojos, J, Q, K, As)',

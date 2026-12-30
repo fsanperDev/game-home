@@ -188,7 +188,7 @@ export function VoiceSettings() {
         break;
       case 'how_to_play':
         setTestResult(
-          `✅ Explicación sencilla con IA de cómo se juega${parsed.game ? ` a ${parsed.game.name}` : parsed.gameHint ? ` a ${parsed.gameHint}` : ''}`,
+          `✅ Resumen de la ficha de cómo se juega${parsed.game ? ` a ${parsed.game.name}` : parsed.gameHint ? ` a ${parsed.gameHint}` : ''}`,
         );
         break;
       case 'cards_dealt':
@@ -203,7 +203,7 @@ export function VoiceSettings() {
         break;
       case 'rule_question':
         setTestResult(
-          `✅ Consulta IA de reglamento${parsed.game ? ` (${parsed.game.name})` : parsed.gameHint ? ` (${parsed.gameHint})` : ''}: «${parsed.question}»`,
+          `ℹ️ Las dudas libres no están disponibles: prueba «Léeme las reglas de…»${parsed.game ? ` (${parsed.game.name})` : ''}`,
         );
         break;
       case 'open_timer':

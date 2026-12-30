@@ -50,6 +50,13 @@ initAutomaticCloudSync(async () => {
   await queryClient.resetQueries();
 });
 
+// La configuración de IA ya no existe: se borran las claves que pudieran quedar de versiones anteriores.
+try {
+  for (const k of ['gamehome.ai.multi.v2', 'gamehome.ai.v1', 'gamehome.cloud.include_apis.v1']) localStorage.removeItem(k);
+} catch {
+  /* almacenamiento no disponible */
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>

@@ -5,7 +5,7 @@ Con él, tus jugadores, partidas, ajustes y **piezas personalizadas** viajan cif
 
 **Qué guarda el Worker:** un único bloque cifrado en tu navegador (AES-256-GCM con tu contraseña maestra)
 y la copia anterior. Cloudflare no puede leerlo.
-**Qué no hace nunca:** no ve tu contraseña maestra, no recibe tus claves de IA y no hace de proxy hacia otras webs.
+**Qué no hace nunca:** no ve tu contraseña maestra y no hace de proxy hacia otras webs.
 
 Tiempo: unos 10 minutos. El plan gratuito de Cloudflare es suficiente.
 

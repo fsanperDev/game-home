@@ -122,7 +122,9 @@ export function JungoGame({ customCover, onBackToLobby }: { customCover?: string
   const [recordInStats, setRecordInStats] = useState(true);
   const [soundOn, setSoundOn] = useState(true);
   const [savedDone, setSavedDone] = useState(false);
-  const [sel, setSel] = useState<{ from: number; to: number } | null>(null);
+  // Cartas marcadas una a una (sin rellenar huecos). Solo se pueden jugar si están juntas en la mano.
+  const [picked, setPicked] = useState<number[]>([]);
+  const setSel = (v: null) => setPicked(v ?? []);
   /** Con varios humanos, la mano solo se ve tras pulsar «Ver mi mano». */
   const [revealedFor, setRevealedFor] = useState<string | null>(null);
 
@@ -261,24 +263,23 @@ export function JungoGame({ customCover, onBackToLobby }: { customCover?: string
   const viewer = humans.length === 1 ? humans[0].id : humanActing ? actor : null;
   const handVisible = Boolean(viewer && (humans.length === 1 || revealedFor === viewer));
   const hand = viewer ? game.hands[viewer] : [];
+  const sortedPicked = [...picked].sort((a, b) => a - b);
+  const together = sortedPicked.every((v, k) => k === 0 || v === sortedPicked[k - 1] + 1);
+  const sel = picked.length && together ? { from: sortedPicked[0], to: sortedPicked[sortedPicked.length - 1] } : null;
+  const apart = picked.length > 1 && !together;
   const selCards = sel ? hand.slice(sel.from, sel.to + 1) : [];
 
   const tapCard = (i: number) => {
     if (!humanActing || viewer !== actor) return;
     if (pend?.t === 'beaten') return;
-    setSel((cur) => {
-      if (!cur) return { from: i, to: i };
-      if (cur.from === i && cur.to === i) return null;
-      const anchor = cur.from;
-      return { from: Math.min(anchor, i), to: Math.max(anchor, i) };
-    });
+    setPicked((cur) => (cur.includes(i) ? cur.filter((k) => k !== i) : [...cur, i]));
   };
 
   // Jugadas posibles con la selección
   const playVals = !pend && sel ? commonValues(selCards).filter((v) => beats(game.table, selCards.length, v)) : [];
   const jungoCards = pend?.t === 'drawn' ? [pend.card, ...selCards] : [];
   const jungoVals = pend?.t === 'drawn' ? commonValues(jungoCards).filter((v) => beats(game.table, jungoCards.length, v)) : [];
-  const insertMode = humanActing && (pend?.t === 'beaten' || (pend?.t === 'drawn' && !sel));
+  const insertMode = humanActing && (pend?.t === 'beaten' || (pend?.t === 'drawn' && !picked.length));
 
   const insertAt = (at: number) => {
     haptic(10);
@@ -434,8 +435,12 @@ export function JungoGame({ customCover, onBackToLobby }: { customCover?: string
                     🐒 ¡JUNGO! {jungoCards.length} × {v}
                   </Button>
                 ))}
-                {!jungoVals.length && <span className="self-center text-xs text-zinc-400">{sel ? 'Esa combinación no supera la de la mesa.' : 'Sola no supera la mesa.'}</span>}
-                {sel && (
+                {!jungoVals.length && (
+                  <span className="self-center text-xs text-zinc-400">
+                    {apart ? 'Las cartas que añadas tienen que estar juntas en tu mano.' : sel ? 'Esa combinación no supera la de la mesa.' : 'Sola no supera la mesa.'}
+                  </span>
+                )}
+                {picked.length > 0 && (
                   <Button variant="ghost" onClick={() => setSel(null)}>
                     Quitar selección
                   </Button>
@@ -445,7 +450,7 @@ export function JungoGame({ customCover, onBackToLobby }: { customCover?: string
           ) : (
             <div className="flex flex-wrap items-center gap-2">
               <p className="flex-1 text-sm text-zinc-200">
-                Toca una carta y luego otra para elegir un grupo de cartas juntas. Deben ser del mismo número y superar la mesa.
+                Toca las cartas que quieras jugar, una a una. Tienen que estar juntas en tu mano, ser del mismo número y superar la mesa.
               </p>
               {playVals.map((v) => (
                 <Button
@@ -459,7 +464,13 @@ export function JungoGame({ customCover, onBackToLobby }: { customCover?: string
                   Jugar {selCards.length} × {v}
                 </Button>
               ))}
+              {apart && <span className="text-xs text-amber-200">Las cartas tienen que estar juntas en tu mano (no se puede cambiar su orden).</span>}
               {sel && !playVals.length && <span className="text-xs text-amber-200">Esa selección no se puede jugar.</span>}
+              {picked.length > 0 && (
+                <Button variant="ghost" onClick={() => setSel(null)}>
+                  Quitar selección
+                </Button>
+              )}
               <Button
                 variant="secondary"
                 onClick={() => {
@@ -488,7 +499,7 @@ export function JungoGame({ customCover, onBackToLobby }: { customCover?: string
                     +
                   </button>
                 )}
-                <JCardView c={c} selected={Boolean(sel && i >= sel.from && i <= sel.to)} onClick={humanActing && viewer === actor && pend?.t !== 'beaten' ? () => tapCard(i) : undefined} />
+                <JCardView c={c} selected={picked.includes(i)} onClick={humanActing && viewer === actor && pend?.t !== 'beaten' ? () => tapCard(i) : undefined} />
               </Fragment>
             ))}
             {insertMode && (
