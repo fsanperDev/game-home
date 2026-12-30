@@ -6,7 +6,7 @@ import type { DiceFaceKey } from '../engine/dice';
 import { ARCADE_GAMES, saveArcadeCustomCover, type ArcadeGameId } from '../lib/arcadeStore';
 import { alpha, cn } from '../lib/utils';
 import { ResilientGameImg } from './ResilientGameImg';
-import { fitCardImageToShape } from './SpecialCardsSection';
+import { prepareImage } from '../lib/kit/image';
 import { Button } from './ui/Button';
 import { Dialog } from './ui/Dialog';
 import { ArtImage } from './kit/Pieces';
@@ -623,11 +623,13 @@ export function ArcadeGameHeroArt({ gameId, customSrc }: { gameId: ArcadeGameId;
   if (customSrc && !failed) {
     return (
       <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-2xl border-2 border-white/25 bg-surface-2 shadow-lg">
+        {/* Fondo: la misma imagen difuminada, para que la portada entera quepa sin deformarse ni recortarse. */}
+        <img src={customSrc} alt="" aria-hidden draggable={false} className="absolute inset-0 h-full w-full scale-125 object-cover opacity-60 blur-md" />
         <ResilientGameImg
           src={customSrc}
           alt={gameId}
           onAllFailed={() => setFailed(true)}
-          className="block h-full w-full object-fill"
+          className="relative block h-full w-full object-contain drop-shadow-md"
         />
       </div>
     );
@@ -800,9 +802,10 @@ export function ArcadeCoverEditorModal({
     if (!file.type.startsWith('image/')) return toast.error('Sube o arrastra un archivo de imagen (.jpg, .png, .webp)');
     setBusy(true);
     try {
-      const dataUrl = await fitCardImageToShape(file, 'square');
+      // Se guarda con su forma original (sin estirarla); al mostrarla se encaja entera en el recuadro.
+      const dataUrl = await prepareImage(file);
       setImage(dataUrl);
-      toast.success('Icono ajustado al recuadro');
+      toast.success('Imagen lista: se verá entera en el recuadro');
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
@@ -827,7 +830,7 @@ export function ArcadeCoverEditorModal({
       open={open}
       onClose={onClose}
       title={`Personalizar icono · ${meta.title}`}
-      description="Arrastra o sube cualquier imagen o pega una URL (se ajustará completa al recuadro cuadrado sin recortar bordes), o restaura el arte 3D integrado."
+      description="Arrastra o sube cualquier imagen o pega una URL (se verá entera en el recuadro, sin recortarla ni deformarla), o restaura el arte 3D integrado."
       className="max-w-md"
     >
       <form onSubmit={handleSave} className="space-y-3.5 pt-2">
