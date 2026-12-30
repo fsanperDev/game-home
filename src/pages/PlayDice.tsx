@@ -14,6 +14,7 @@ import { FarkleGame, MartinettiGame, YahtzeeGame } from '../components/arcade/Cl
 import { PokerDiceGame } from '../components/arcade/PokerDiceGame';
 import { KitEditor } from '../components/kit/KitEditor';
 import { KitTable } from '../components/kit/Pieces';
+import { BOARD_TABLE_GAMES } from '../lib/kit/model';
 import {
   ARCADE_GAMES,
   ARCADE_STORE_EVENT,
@@ -107,7 +108,8 @@ export default function PlayDicePage() {
     return <KitEditor gameId={editingGameId} onClose={backToLobby} />;
   }
   const game = renderGame();
-  if (game && activeGameId) return <KitTable gameId={activeGameId}>{game}</KitTable>;
+  // En los juegos de tablero el tapete es el propio tablero (lo dibuja el juego).
+  if (game && activeGameId) return BOARD_TABLE_GAMES.includes(activeGameId) ? game : <KitTable gameId={activeGameId}>{game}</KitTable>;
 
   function renderGame() {
   if (activeGameId === 'poker_dice') {

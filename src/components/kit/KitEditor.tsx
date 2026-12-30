@@ -15,6 +15,9 @@ import {
   isCardGame,
   isDiceGame,
   tokenSlots,
+  seatSlots,
+  boardPieceSlots,
+  BOARD_TABLE_GAMES,
   type ArtFit,
   type GameKit,
   type PieceArt,
@@ -372,8 +375,8 @@ export function KitEditor({ gameId, onClose }: { gameId: ArcadeGameId; onClose: 
           {tab === 'dados' && isDiceGame(gameId) && (
             <DiceTab gameId={gameId} kit={kit} update={update} slotProps={slotProps} slotClass={slotClass} onFillGroup={fillGroup} readOnly={viewOnly} />
           )}
-          {tab === 'fichas' && <TokensTab kit={kit} update={update} slotProps={slotProps} slotClass={slotClass} onFillGroup={fillGroup} readOnly={viewOnly} />}
-          {tab === 'tapete' && <TableTab kit={kit} update={update} slotProps={slotProps} slotClass={slotClass} readOnly={viewOnly} />}
+          {tab === 'fichas' && <TokensTab gameId={gameId} kit={kit} update={update} slotProps={slotProps} slotClass={slotClass} onFillGroup={fillGroup} readOnly={viewOnly} />}
+          {tab === 'tapete' && <TableTab gameId={gameId} kit={kit} update={update} slotProps={slotProps} slotClass={slotClass} readOnly={viewOnly} />}
         </section>
 
         {/* Inspector */}
@@ -674,6 +677,7 @@ export function DieFacePreview({ kit, slot, px }: { kit: GameKit; slot: PieceSlo
 // ---------------------------------------------------------------------------
 
 function TokensTab({
+  gameId,
   kit,
   update,
   slotProps,
@@ -681,6 +685,7 @@ function TokensTab({
   onFillGroup,
   readOnly,
 }: {
+  gameId: ArcadeGameId;
   kit: GameKit;
   update: Update;
   slotProps: SlotProps;
@@ -688,7 +693,8 @@ function TokensTab({
   onFillGroup: (keys: DropKey[]) => void;
   readOnly: boolean;
 }) {
-  const seats = tokenSlots();
+  const seats = seatSlots();
+  const pieces = boardPieceSlots(gameId);
   return (
     <div className="space-y-4">
       <section className="card space-y-2 p-3" aria-label="Fichas">
@@ -721,6 +727,23 @@ function TokensTab({
           })}
         </div>
       </Group>
+      {pieces.length > 0 && (
+        <Group title="Piezas del tablero" fillable={kit.library.length > 0 && !readOnly} onFill={() => onFillGroup(pieces.map((s) => `token:${s.key}`))}>
+          <p className="mb-2 text-[11px] text-zinc-500">Se ven en el tablero y en los marcadores. Mejor imágenes recortadas (PNG con fondo transparente).</p>
+          <div className="flex flex-wrap gap-2">
+            {pieces.map((s) => {
+              const key = `token:${s.key}`;
+              const art = kit.tokens.seats[s.key] ?? {};
+              return (
+                <button type="button" key={s.key} {...slotProps(key)} className={slotClass(key)} aria-label={s.label}>
+                  <TokenView art={{ fit: 'contain', ...art, color: art.image ? 'transparent' : (art.color ?? s.defaultColor) }} shape="rounded" px={tokenPx(kit.tokens.size, 'lg')} fallback={s.badge} />
+                  <span className="text-[10px] text-zinc-400">{s.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </Group>
+      )}
     </div>
   );
 }
@@ -729,14 +752,19 @@ function TokensTab({
 // Tapete
 // ---------------------------------------------------------------------------
 
-function TableTab({ kit, update, slotProps, slotClass, readOnly }: { kit: GameKit; update: Update; slotProps: SlotProps; slotClass: SlotClass; readOnly: boolean }) {
+function TableTab({ gameId, kit, update, slotProps, slotClass, readOnly }: { gameId: ArcadeGameId; kit: GameKit; update: Update; slotProps: SlotProps; slotClass: SlotClass; readOnly: boolean }) {
   const art = kit.table.art;
+  const isBoard = BOARD_TABLE_GAMES.includes(gameId);
   return (
     <section className="card space-y-3 p-3" aria-label="Tapete">
       <h3 className="text-sm font-bold">Tapete</h3>
-      <p className="text-[11px] text-zinc-500">El fondo de la mesa durante la partida. Arrastra aquí una imagen (madera, fieltro, tu salón…) o elige un color.</p>
+      <p className="text-[11px] text-zinc-500">
+        {isBoard
+          ? 'En este juego el tapete es el propio tablero: usa una foto cenital, recta y recortada justo por el borde del tablero (cuadrada). Las fichas, los dueños y Bowsy se dibujan encima.'
+          : 'El fondo de la mesa durante la partida. Arrastra aquí una imagen (madera, fieltro, tu salón…) o elige un color.'}
+      </p>
       <button type="button" {...slotProps('table')} className={cn(slotClass('table'), 'w-full')} aria-label="Imagen del tapete">
-        <span className="relative block aspect-video w-full overflow-hidden rounded-xl" style={{ background: art.color ?? 'radial-gradient(circle at 50% 40%, #065f46, #022c22)' }}>
+        <span className={cn('relative block w-full overflow-hidden rounded-xl', isBoard ? 'aspect-square' : 'aspect-video')} style={{ background: art.color ?? 'radial-gradient(circle at 50% 40%, #065f46, #022c22)' }}>
           <ArtImage art={art} />
           <span className="absolute inset-0" style={{ background: `rgba(0,0,0,${kit.table.dim / 100})` }} />
           {!art.image && <span className="absolute inset-0 flex items-center justify-center text-xs text-white/70">Suelta aquí la imagen del tapete</span>}
@@ -762,7 +790,7 @@ function slotInfo(gameId: ArcadeGameId, key: DropKey): { label: string; slot?: P
   const i = key.indexOf(':');
   const kind = key.slice(0, i) as 'card' | 'die' | 'token';
   const k = key.slice(i + 1);
-  const list = kind === 'card' ? cardSlots(gameId) : kind === 'die' ? diceSlots(gameId) : tokenSlots();
+  const list = kind === 'card' ? cardSlots(gameId) : kind === 'die' ? diceSlots(gameId) : tokenSlots(gameId);
   const slot = list.find((s) => s.key === k);
   return { label: slot?.label ?? k, slot, kind };
 }

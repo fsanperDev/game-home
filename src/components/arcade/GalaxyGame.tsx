@@ -43,7 +43,8 @@ import {
   type TradeSide,
 } from '../../games/galaxy/engine';
 import { saveBoardFromText, useGalaxyBoard } from '../../games/galaxy/boardStore';
-import { SeatToken } from '../kit/Pieces';
+import { ArtImage, SeatToken } from '../kit/Pieces';
+import { useKit } from '../../lib/kit/store';
 import { Button } from '../ui/Button';
 import { Dialog } from '../ui/Dialog';
 import {
@@ -101,14 +102,57 @@ interface Session {
   soundOn: boolean;
 }
 
-/** Posición en la cuadrícula: la SALIDA abajo a la derecha y avance hacia la izquierda (como en el tablero). */
+/**
+ * Posición en la cuadrícula, como en el tablero real: la SALIDA abajo a la izquierda,
+ * se sube por la izquierda, se cruza por arriba, se baja por la derecha y se vuelve por abajo.
+ */
 function cellPos(i: number, n: number) {
   const side = n / 4;
   const size = side + 1;
-  if (i <= side) return { row: size, col: size - i };
-  if (i <= side * 2) return { row: size - (i - side), col: 1 };
-  if (i <= side * 3) return { row: 1, col: 1 + (i - side * 2) };
-  return { row: 1 + (i - side * 3), col: size };
+  if (i <= side) return { row: size - i, col: 1 };
+  if (i <= side * 2) return { row: 1, col: 1 + (i - side) };
+  if (i <= side * 3) return { row: 1 + (i - side * 2), col: size };
+  return { row: size, col: size - (i - side * 3) };
+}
+
+/** Moneda: la imagen del kit si la hay; si no, el emoji. */
+function Coin({ kind = 'coin-1', className }: { kind?: 'coin-1' | 'coin-5'; className?: string }) {
+  const kit = useKit(GAME);
+  const img = kit.tokens.seats[kind]?.image;
+  if (!img) return <span className={className}>🪙</span>;
+  return <img src={img} alt="" draggable={false} className={cn('inline-block size-[1.1em] object-contain align-[-0.18em]', className)} />;
+}
+
+/** Monedas de un jugador en piezas de 5 y de 1 (solo si el kit tiene sus imágenes). */
+function CoinPile({ amount }: { amount: number }) {
+  const kit = useKit(GAME);
+  const c5 = kit.tokens.seats['coin-5']?.image;
+  const c1 = kit.tokens.seats['coin-1']?.image;
+  if (!c5 || !c1) return null;
+  const fives = Math.floor(Math.max(0, amount) / 5);
+  const ones = Math.max(0, amount) % 5;
+  return (
+    <span className="inline-flex items-center gap-1 text-[10px] text-zinc-300" aria-hidden>
+      {fives > 0 && (
+        <span className="inline-flex items-center">
+          {fives}×<img src={c5} alt="" className="ml-0.5 size-4 object-contain" draggable={false} />
+        </span>
+      )}
+      {ones > 0 && (
+        <span className="inline-flex items-center">
+          {ones}×<img src={c1} alt="" className="ml-0.5 size-4 object-contain" draggable={false} />
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** Bowsy: la pieza del kit si está; si no, una corona. */
+function BowsyPiece({ big }: { big?: boolean }) {
+  const kit = useKit(GAME);
+  const img = kit.tokens.seats['bowsy']?.image;
+  if (!img) return <span className={big ? 'text-2xl drop-shadow' : 'text-[14px]'}>👑</span>;
+  return <img src={img} alt="Bowsy" draggable={false} className={cn('object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]', big ? 'h-[62%] max-h-14 w-auto' : 'h-5 w-auto')} />;
 }
 
 function BoardImport() {
@@ -238,6 +282,8 @@ function TradeDialog({ game, seats, onClose, onDone }: { game: GState; seats: Ar
 
 export function GalaxyGame({ customCover, onBackToLobby }: { customCover?: string | null; onBackToLobby: () => void }) {
   const { board, loading } = useGalaxyBoard();
+  const kit = useKit(GAME);
+  const boardPhoto = Boolean(kit.table.art.image);
   const savedInit = useMemo(() => loadArcadeSession<Session>(GAME), []);
   const [phase, setPhase] = useState<'setup' | 'starter' | 'playing' | 'finished'>('setup');
   const [hasSaved, setHasSaved] = useState(Boolean(savedInit));
@@ -388,6 +434,8 @@ export function GalaxyGame({ customCover, onBackToLobby }: { customCover?: strin
   if (!game) return null;
   const n = game.board.squares.length;
   const size = n / 4 + 1;
+  // Esquinas ≈1,7 veces más anchas que las casillas, como en el tablero de cartón.
+  const photoTracks = `1.7fr repeat(${n / 4 - 1}, 1fr) 1.7fr`;
   const cur = current(game);
   const curSeat = seatOf(cur.id);
   const ph = game.phase;
@@ -429,6 +477,78 @@ export function GalaxyGame({ customCover, onBackToLobby }: { customCover?: strin
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         {/* Tablero */}
+        {boardPhoto ? (
+          <div className="card overflow-x-auto p-1.5">
+            <div
+              className="relative mx-auto aspect-square w-full min-w-[520px] max-w-[min(100%,calc(100vh-7rem))] overflow-hidden rounded-lg"
+              data-galaxy-board="photo"
+              style={{ background: kit.table.art.color ?? '#000' }}
+            >
+              <ArtImage art={{ fit: 'fill', ...kit.table.art }} />
+              {kit.table.dim > 0 && <div className="pointer-events-none absolute inset-0" style={{ background: `rgba(0,0,0,${kit.table.dim / 100})` }} />}
+              <div
+                className="absolute inset-0 grid"
+                style={{ gridTemplateColumns: photoTracks, gridTemplateRows: photoTracks }}
+              >
+                {game.board.squares.map((q, i) => {
+                  const { row, col } = cellPos(i, n);
+                  const owner = game.owners[i];
+                  const here = game.players.filter((p) => !p.bankrupt && p.pos === i);
+                  const isCur = !cur.bankrupt && cur.pos === i;
+                  const full = owner && q.t === 'lugar' && groupOf(game, i).every((k) => game.owners[k] === owner);
+                  return (
+                    <div
+                      key={i}
+                      style={{ gridRow: row, gridColumn: col }}
+                      title={squareName(q) + (q.t === 'lugar' ? ` · precio ${q.price} · alquiler ${owner ? rentOf(game, i) : q.rent}` : '') + (owner ? ` · de ${seatOf(owner).name}` : '')}
+                      className={cn('relative flex items-center justify-center', isCur && phase === 'playing' && 'ring-2 ring-yellow-300 ring-inset')}
+                    >
+                      {owner && (
+                        <span
+                          className="absolute top-0.5 left-0.5 flex min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-bold text-white shadow ring-2 ring-white"
+                          style={{ background: seatOf(owner).color }}
+                        >
+                          {rentOf(game, i)}
+                          {full ? '×2' : ''}
+                        </span>
+                      )}
+                      <div className="flex max-w-full flex-wrap items-center justify-center gap-0.5">
+                        {here.map((p) => (
+                          <span key={p.id} title={seatOf(p.id).name + (p.inJail ? ' (en la cárcel)' : '')} className={cn('drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)]', p.inJail && 'opacity-70 grayscale')}>
+                            <SeatToken gameId={GAME} seatIndex={seatIdx(p.id)} avatar={seatOf(p.id).avatar} color={seatOf(p.id).color} size="sm" />
+                          </span>
+                        ))}
+                      </div>
+                      {game.bowsy.pos === i && (
+                        <span title={'Bowsy' + (game.bowsy.paused ? ' (derrotado, esperando)' : '')} className={cn('absolute inset-0 flex items-end justify-center pb-0.5', game.bowsy.paused && 'opacity-50')}>
+                          <BowsyPiece big />
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+                {/* Centro: estado de la partida sobre la ilustración */}
+                <div className="pointer-events-none flex items-end justify-center p-2" style={{ gridRow: `2 / ${size}`, gridColumn: `2 / ${size}` }}>
+                  <div className="flex flex-wrap items-center justify-center gap-2 rounded-xl bg-black/65 px-3 py-1.5 text-[11px] text-zinc-100 backdrop-blur-sm">
+                    <span>
+                      <Star className="inline size-3 text-yellow-300" /> Destellos en la SALIDA: {game.pool.length}
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <BowsyPiece /> {squareName(game.board.squares[game.bowsy.pos])}
+                      {game.bowsy.paused ? ' (esperando)' : ''}
+                    </span>
+                    {(game.dice.red || game.dice.black) && (
+                      <span className="flex gap-1 text-base">
+                        {game.dice.black && <span className="rounded-md bg-black px-1.5 font-mono text-red-400 ring-1 ring-white/30">{game.dice.black}</span>}
+                        {game.dice.red && <span className="rounded-md bg-red-600 px-1.5 font-mono text-white">{game.dice.red}</span>}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : (
         <div className="card overflow-x-auto p-2">
           <div className="grid min-w-[560px] gap-0.5" style={{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${size}, minmax(58px, auto))` }}>
             {game.board.squares.map((q, i) => {
@@ -449,7 +569,7 @@ export function GalaxyGame({ customCover, onBackToLobby }: { customCover?: strin
                   </span>
                   {q.t === 'lugar' && (
                     <span className="px-0.5 font-mono text-[9px] text-amber-200">
-                      {q.price}🪙 · {owner ? rentOf(game, i) : q.rent}
+                      {q.price}<Coin /> · {owner ? rentOf(game, i) : q.rent}
                     </span>
                   )}
                   {owner && <span className="absolute right-0.5 bottom-0.5 size-2.5 rounded-full ring-1 ring-white" style={{ background: seatOf(owner).color }} title={`De ${seatOf(owner).name}`} />}
@@ -460,8 +580,8 @@ export function GalaxyGame({ customCover, onBackToLobby }: { customCover?: strin
                       </span>
                     ))}
                     {game.bowsy.pos === i && (
-                      <span title="Bowsy" className="text-[14px]">
-                        👑
+                      <span title="Bowsy">
+                        <BowsyPiece />
                       </span>
                     )}
                   </div>
@@ -491,6 +611,7 @@ export function GalaxyGame({ customCover, onBackToLobby }: { customCover?: strin
             </div>
           </div>
         </div>
+        )}
 
         {/* Panel */}
         <div className="space-y-3">
@@ -669,7 +790,12 @@ export function GalaxyGame({ customCover, onBackToLobby }: { customCover?: strin
                     {p.inJail ? ' 🚔' : ''}
                     {p.bankrupt ? ' · bancarrota' : ''}
                   </span>
-                  <span className="font-mono text-amber-200">{p.coins} 🪙</span>
+                  <span className="flex items-center gap-2">
+                    <CoinPile amount={p.coins} />
+                    <span className="font-mono text-amber-200">
+                      {p.coins} <Coin />
+                    </span>
+                  </span>
                 </div>
                 <p className="text-[11px] text-zinc-400">
                   ⭐ {p.destellos.length} Destellos{p.jailCards ? ` · 🗝️ ${p.jailCards} Quedas libre` : ''}

@@ -34,6 +34,9 @@ Las reglas de cada juego no cambian; sus opciones (puntos objetivo, rondas…) e
 **Monopoly Super Mario Galaxy:** las reglas están en la app, pero los nombres, precios y alquileres del tablero, los
 valores de los Destellos y el texto de las cartas son del juego: se importan desde un fichero (botón «Importar tablero»)
 y se guardan solo en tu dispositivo, nunca en el repositorio.
+El aspecto también se puede poner con piezas reales: en **Piezas › Tapete** va una foto cenital y recta del tablero
+(cuadrada; las fichas, los dueños y Bowsy se dibujan encima) y en **Piezas › Fichas › Piezas del tablero** las imágenes
+de Bowsy y de las monedas de 1 y de 5. Esas fotos tampoco se suben al repositorio: se importan con un kit (`.json`).
 
 ## Ajustes de la app
 

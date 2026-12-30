@@ -41,3 +41,17 @@ describe('kit de piezas', () => {
     expect(deckPlan('skyjo', k).find((p) => p.key === 'val-0')?.count).toBe(15);
   });
 });
+
+describe('piezas del tablero (Monopoly Galaxy)', () => {
+  it('guarda Bowsy y las monedas junto a las fichas y descarta claves desconocidas', () => {
+    const img = 'data:image/png;base64,AAAA';
+    const k = cleanKit('galaxy', { tokens: { seats: { bowsy: { image: img, fit: 'contain' }, 'coin-1': { image: img }, 'coin-5': { image: img }, raro: { image: img } } } });
+    expect(k.tokens.seats.bowsy?.image).toBe(img);
+    expect(k.tokens.seats['coin-5']?.image).toBe(img);
+    expect(k.tokens.seats.raro).toBeUndefined();
+  });
+  it('otros juegos no aceptan esas piezas', () => {
+    const k = cleanKit('flip7', { tokens: { seats: { bowsy: { image: 'data:image/png;base64,AAAA' } } } });
+    expect(k.tokens.seats.bowsy).toBeUndefined();
+  });
+});

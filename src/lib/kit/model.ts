@@ -147,7 +147,18 @@ export const PIP_FACES: PieceSlot[] = [1, 2, 3, 4, 5, 6].map((n) => ({
 export const diceSlots = (id: ArcadeGameId): PieceSlot[] => (id === 'poker_dice' ? POKER_FACES : isDiceGame(id) ? PIP_FACES : []);
 
 export const MAX_SEATS = 8;
-export const tokenSlots = (): PieceSlot[] =>
+
+/** Piezas propias del tablero de algunos juegos (se guardan junto a las fichas). */
+export const BOARD_PIECES: Partial<Record<ArcadeGameId, PieceSlot[]>> = {
+  galaxy: [
+    { key: 'bowsy', label: 'Bowsy', group: 'Piezas del tablero', badge: '👑', defaultColor: '#7c3aed' },
+    { key: 'coin-1', label: 'Moneda de 1', group: 'Piezas del tablero', badge: '1', defaultColor: '#d97706' },
+    { key: 'coin-5', label: 'Moneda de 5', group: 'Piezas del tablero', badge: '5', defaultColor: '#b45309' },
+  ],
+};
+export const boardPieceSlots = (id?: ArcadeGameId): PieceSlot[] => (id && BOARD_PIECES[id]) || [];
+
+export const seatSlots = (): PieceSlot[] =>
   Array.from({ length: MAX_SEATS }, (_, i) => ({
     key: String(i),
     label: `Jugador ${i + 1}`,
@@ -155,6 +166,8 @@ export const tokenSlots = (): PieceSlot[] =>
     badge: String(i + 1),
     defaultColor: ['#8b5cf6', '#06b6d4', '#f59e0b', '#ef4444', '#10b981', '#ec4899', '#3b82f6', '#84cc16'][i],
   }));
+/** Fichas de jugador más las piezas del tablero del juego (si tiene). */
+export const tokenSlots = (id?: ArcadeGameId): PieceSlot[] => [...seatSlots(), ...boardPieceSlots(id)];
 
 // ---------------------------------------------------------------------------
 // Valores por defecto
@@ -258,7 +271,7 @@ export function cleanKit(id: ArcadeGameId, raw: unknown): GameKit {
   const tokens = r.tokens ?? {};
   const table = r.table ?? {};
   const diceKeys = new Set(diceSlots(id).map((s) => s.key));
-  const tokenKeys = new Set(tokenSlots().map((s) => s.key));
+  const tokenKeys = new Set(tokenSlots(id).map((s) => s.key));
   const color = (v: unknown, def: string) => (typeof v === 'string' && /^#[0-9a-f]{3,8}$/i.test(v) ? v : def);
   return {
     v: 1,
@@ -334,3 +347,6 @@ export function deckPlan(id: ArcadeGameId, kit: GameKit): { key: string; count: 
     value: s.value === undefined ? undefined : useKit ? kit.cards.values[s.key] ?? s.value : s.value,
   }));
 }
+
+/** Juegos de tablero en los que el tapete es el propio tablero (foto cuadrada). */
+export const BOARD_TABLE_GAMES: ArcadeGameId[] = ['galaxy'];
