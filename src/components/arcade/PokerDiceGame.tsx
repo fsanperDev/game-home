@@ -425,7 +425,7 @@ export function PokerDiceGame({
     setLockedHoldIds([...nextLockedIds]);
 
     haptic(18);
-    playSoftDiceOrCardSound(soundOn, 'dice');
+    playSoftDiceOrCardSound(soundOn, 'dice', 450);
     setRolling(true);
 
     const nextRollNumber = rollsUsed + 1;
@@ -492,7 +492,7 @@ export function PokerDiceGame({
   function handleBankHotDicePleno(chosenFace: DiceFaceKey) {
     if (!allowPleno || rolling || rollsUsed === 0 || rollsUsed >= maxRolls || pendingResolution) return;
     haptic(25);
-    playSoftDiceOrCardSound(soundOn, 'dice');
+    playSoftDiceOrCardSound(soundOn, 'dice', 460);
     setCommittedTurnFace(chosenFace);
     setLockedHoldIds([]);
     const nextBank = bankedDiceCount + 5;

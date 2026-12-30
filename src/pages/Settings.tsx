@@ -31,7 +31,14 @@ import { useConfirm } from '../components/ui/Confirm';
 import { Tabs } from '../components/ui/Segmented';
 import { keys, useInvalidate, useMatches, usePlayers } from '../hooks/queries';
 import { api } from '../lib/api';
-import { useEditRemainingMinutes, useViewOnlyMode } from '../lib/editLock';
+import {
+  VIEW_ONLY_MINUTE_OPTIONS,
+  getAutoViewOnlyMinutes,
+  setAutoViewOnlyMinutes,
+  useEditRemainingMinutes,
+  useViewOnlyMode,
+  viewOnlyMinutesLabel,
+} from '../lib/editLock';
 import { getBackup } from '../lib/local/backup';
 import { undoRecentAppChange } from '../lib/local/localApi';
 import type { Player } from '../lib/types';
@@ -63,6 +70,7 @@ const VALID_TABS: Tab[] = [
 function ViewModeAndUndoDeck() {
   const [viewOnly, setViewOnly] = useViewOnlyMode();
   const remainingMin = useEditRemainingMinutes();
+  const [lockMin, setLockMin] = useState(() => getAutoViewOnlyMinutes());
   const undoItems = useUndoSummaries();
   const [historyOpen, setHistoryOpen] = useState(false);
   const [undoBusy, setUndoBusy] = useState(false);
@@ -123,8 +131,30 @@ function ViewModeAndUndoDeck() {
             <p className="mt-1 text-xs leading-relaxed text-zinc-300">
               {viewOnly
                 ? 'La edición está desactivada en toda la app: puedes consultar fichas, crear y jugar partidas o entrar al Salón sin riesgo de borrar ni modificar nada.'
-                : `Puedes editar fichas, cartas, jugadores y ajustes. Tras 15 min sin hacer modificaciones cambiará solo a Modo Visualización (quedan ~${remainingMin} min).`}
+                : lockMin
+                  ? `Puedes editar fichas, cartas, jugadores y ajustes. Tras ${viewOnlyMinutesLabel(lockMin)} sin hacer modificaciones cambiará solo a Modo Visualización (quedan ~${remainingMin} min).`
+                  : 'Puedes editar fichas, cartas, jugadores y ajustes. No se pasará solo a Modo Visualización.'}
             </p>
+            <label className="mt-2 flex flex-wrap items-center gap-2 text-xs text-zinc-300">
+              <span>Pasar solo a Modo Visualización tras</span>
+              <select
+                className="field h-9 px-2 text-xs"
+                value={lockMin}
+                aria-label="Tiempo sin modificaciones para pasar a Modo Visualización"
+                onChange={(e) => {
+                  const v = Number(e.target.value);
+                  setLockMin(v);
+                  setAutoViewOnlyMinutes(v);
+                  toast.success(v ? `Se bloqueará tras ${viewOnlyMinutesLabel(v)} sin cambios` : 'Ya no se bloqueará solo');
+                }}
+              >
+                {VIEW_ONLY_MINUTE_OPTIONS.map((m) => (
+                  <option key={m} value={m}>
+                    {m ? `${viewOnlyMinutesLabel(m)} sin cambios` : 'Nunca (solo a mano)'}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
         </div>
 

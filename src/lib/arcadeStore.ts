@@ -631,6 +631,8 @@ export async function hydrateArcadeCoversFromDb(): Promise<void> {
 
 export interface SavedArcadeSessionSummary {
   gameId: ArcadeGameId;
+  /** Hueco de la partida: cada juego puede tener varias partidas empezadas a la vez. */
+  slot: string;
   savedAt: string;
   label: string;
   playersText: string;
@@ -641,48 +643,127 @@ export interface SavedArcadeSessionEnvelope<T = unknown> {
   state: T;
 }
 
-export function saveArcadeSession<T>(gameId: ArcadeGameId, label: string, playersText: string, state: T): void {
-  try {
-    const env: SavedArcadeSessionEnvelope<T> = {
-      summary: {
-        gameId,
-        savedAt: new Date().toISOString(),
-        label,
-        playersText,
-      },
-      state,
-    };
-    localStorage.setItem(SESSION_PREFIX + gameId, JSON.stringify(env));
-  } catch {
-    // ignore quota
-  }
-}
+// ---------------------------------------------------------------------------
+// Varias partidas por juego. Cada juego guarda y carga su «partida activa»; el Salón elige cuál
+// (seguir una concreta o empezar otra) antes de abrir el juego. La elección se recuerda en la pestaña.
+// ---------------------------------------------------------------------------
 
-export function loadArcadeSession<T>(gameId: ArcadeGameId): SavedArcadeSessionEnvelope<T> | null {
+const ACTIVE_SLOT_KEY = 'gamehome.arcade.active_slot.v1.';
+const slotKey = (gameId: ArcadeGameId, slot: string) => `${SESSION_PREFIX}${gameId}.${slot}`;
+const newSlotId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
+function getActiveSlot(gameId: ArcadeGameId): string | null {
   try {
-    const raw = localStorage.getItem(SESSION_PREFIX + gameId);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as SavedArcadeSessionEnvelope<T>;
-    return parsed && parsed.state ? parsed : null;
+    return globalThis.sessionStorage?.getItem(ACTIVE_SLOT_KEY + gameId) || null;
   } catch {
     return null;
   }
 }
 
-export function clearArcadeSession(gameId: ArcadeGameId): void {
+const AUTO_RESUME_KEY = 'gamehome.arcade.auto_resume.v1.';
+
+/** Elige qué partida de este juego se va a seguir (`null`: ninguna, se elige en la pantalla del juego). */
+export function selectArcadeSlot(gameId: ArcadeGameId, slot: string | null, opts: { resume?: boolean } = {}): void {
   try {
+    if (slot) globalThis.sessionStorage?.setItem(ACTIVE_SLOT_KEY + gameId, slot);
+    else globalThis.sessionStorage?.removeItem(ACTIVE_SLOT_KEY + gameId);
+    if (opts.resume && slot) globalThis.sessionStorage?.setItem(AUTO_RESUME_KEY + gameId, slot);
+    else globalThis.sessionStorage?.removeItem(AUTO_RESUME_KEY + gameId);
+  } catch {
+    // ignore
+  }
+}
+
+/** ¿Hay que seguir directamente la partida elegida al abrir el juego? (solo una vez) */
+export function takeArcadeAutoResume(gameId: ArcadeGameId): boolean {
+  try {
+    const slot = globalThis.sessionStorage?.getItem(AUTO_RESUME_KEY + gameId);
+    globalThis.sessionStorage?.removeItem(AUTO_RESUME_KEY + gameId);
+    return Boolean(slot && slot === getActiveSlot(gameId) && localStorage.getItem(slotKey(gameId, slot)));
+  } catch {
+    return false;
+  }
+}
+
+/** Empieza una partida nueva de este juego sin tocar las que ya hay guardadas. */
+export function startNewArcadeSlot(gameId: ArcadeGameId): string {
+  const slot = newSlotId();
+  selectArcadeSlot(gameId, slot);
+  return slot;
+}
+
+/** Las partidas guardadas con el formato antiguo (una por juego) pasan a ser un hueco más. */
+function migrateLegacy(gameId: ArcadeGameId) {
+  try {
+    const raw = localStorage.getItem(SESSION_PREFIX + gameId);
+    if (!raw) return;
+    localStorage.setItem(slotKey(gameId, 'antigua'), raw);
     localStorage.removeItem(SESSION_PREFIX + gameId);
+  } catch {
+    // ignore
+  }
+}
+
+export function saveArcadeSession<T>(gameId: ArcadeGameId, label: string, playersText: string, state: T): void {
+  try {
+    const slot = getActiveSlot(gameId) ?? startNewArcadeSlot(gameId);
+    const env: SavedArcadeSessionEnvelope<T> = {
+      summary: { gameId, slot, savedAt: new Date().toISOString(), label, playersText },
+      state,
+    };
+    localStorage.setItem(slotKey(gameId, slot), JSON.stringify(env));
+  } catch {
+    // ignore quota
+  }
+}
+
+function readSlot<T>(gameId: ArcadeGameId, slot: string): SavedArcadeSessionEnvelope<T> | null {
+  try {
+    const raw = localStorage.getItem(slotKey(gameId, slot));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as SavedArcadeSessionEnvelope<T>;
+    if (!parsed?.state) return null;
+    return { ...parsed, summary: { ...parsed.summary, gameId, slot } };
+  } catch {
+    return null;
+  }
+}
+
+/** La partida activa de este juego (la elegida en el Salón), si está guardada. */
+export function loadArcadeSession<T>(gameId: ArcadeGameId): SavedArcadeSessionEnvelope<T> | null {
+  migrateLegacy(gameId);
+  const slot = getActiveSlot(gameId);
+  return slot ? readSlot<T>(gameId, slot) : null;
+}
+
+/** Borra la partida activa de este juego (las demás se quedan). */
+export function clearArcadeSession(gameId: ArcadeGameId, slot = getActiveSlot(gameId)): void {
+  try {
+    if (slot) localStorage.removeItem(slotKey(gameId, slot));
     emitArcadeStoreChanged();
   } catch {
     // ignore
   }
 }
 
+/** Todas las partidas empezadas de todos los juegos, de la más reciente a la más antigua. */
 export function listAllActiveArcadeSessions(): SavedArcadeSessionSummary[] {
   const out: SavedArcadeSessionSummary[] = [];
-  for (const g of ARCADE_GAMES) {
-    const env = loadArcadeSession(g.id);
-    if (env?.summary) out.push(env.summary);
+  for (const g of ARCADE_GAMES) migrateLegacy(g.id);
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || !k.startsWith(SESSION_PREFIX)) continue;
+      const rest = k.slice(SESSION_PREFIX.length);
+      const dot = rest.indexOf('.');
+      if (dot < 0) continue;
+      const gameId = rest.slice(0, dot) as ArcadeGameId;
+      if (!ARCADE_GAMES.some((g) => g.id === gameId)) continue;
+      const env = readSlot(gameId, rest.slice(dot + 1));
+      if (env?.summary) out.push(env.summary);
+    }
+  } catch {
+    // ignore
   }
   out.sort((a, b) => b.savedAt.localeCompare(a.savedAt));
   return out;

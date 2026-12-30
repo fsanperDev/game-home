@@ -475,6 +475,7 @@ export function JungoGame({ customCover, onBackToLobby }: { customCover?: string
                 variant="secondary"
                 onClick={() => {
                   haptic(12);
+                  playSoftDiceOrCardSound(soundOn, 'card');
                   setGame((g) => (g ? drawJungo(g, names) : g));
                 }}
               >

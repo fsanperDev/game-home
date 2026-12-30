@@ -136,7 +136,8 @@ export function Flip7Game({ customCover, onBackToLobby }: { customCover?: string
     const actor = actorOf(game);
     if (!actor || !seatOf(actor)?.isCpu) return;
     const t = setTimeout(() => {
-      playSoftDiceOrCardSound(soundOn, 'card');
+      const m = cpuMove(game);
+      if (m.t === 'hit' || m.t === 'target') playSoftDiceOrCardSound(soundOn, 'card');
       setGame((g) => (g ? applyCpu(g, cpuMove(g), names) : g));
     }, 850);
     return () => clearTimeout(t);

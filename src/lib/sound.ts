@@ -104,3 +104,96 @@ export function playTimerBeep(kind: 'tic' | 'warn' | 'urgent' | 'end') {
 }
 
 export const playWinnerFanfare = playVictorySound;
+
+// ---------------------------------------------------------------------------
+// Sonidos de mesa: dados agitándose en la mano y cartas al sacarlas del mazo.
+// Se sintetizan con ruido filtrado (sin ficheros de audio).
+// ---------------------------------------------------------------------------
+
+let noiseBuf: AudioBuffer | null = null;
+function noise(c: AudioContext): AudioBuffer {
+  if (noiseBuf && noiseBuf.sampleRate === c.sampleRate) return noiseBuf;
+  const len = Math.floor(c.sampleRate * 0.5);
+  noiseBuf = c.createBuffer(1, len, c.sampleRate);
+  const d = noiseBuf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  return noiseBuf;
+}
+
+/** Golpe corto de un dado contra otro o contra la mesa. */
+function clack(c: AudioContext, at: number, gainPeak: number, freq: number, dur = 0.035) {
+  const src = c.createBufferSource();
+  src.buffer = noise(c);
+  const bp = c.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.frequency.value = freq;
+  bp.Q.value = 6;
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.exponentialRampToValueAtTime(gainPeak, at + 0.003);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  src.connect(bp);
+  bp.connect(g);
+  g.connect(c.destination);
+  src.start(at, Math.random() * 0.4);
+  src.stop(at + dur + 0.02);
+  // Un poco de cuerpo de madera/plástico.
+  const o = c.createOscillator();
+  const og = c.createGain();
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(freq / 3.2, at);
+  og.gain.setValueAtTime(0.0001, at);
+  og.gain.exponentialRampToValueAtTime(gainPeak * 0.35, at + 0.002);
+  og.gain.exponentialRampToValueAtTime(0.0001, at + dur * 0.8);
+  o.connect(og);
+  og.connect(c.destination);
+  o.start(at);
+  o.stop(at + dur + 0.02);
+}
+
+/** Dados agitándose en la mano durante `ms` y cayendo sobre la mesa al final. */
+export function playDiceShake(ms = 420) {
+  const c = getCtx();
+  if (!c) return;
+  const t0 = c.currentTime + 0.01;
+  const shake = Math.max(0.18, ms / 1000 - 0.08);
+  // Traqueteo: golpes irregulares, más densos en el centro de la agitación.
+  let t = 0;
+  while (t < shake) {
+    const phase = t / shake;
+    clack(c, t0 + t, 0.05 + 0.06 * Math.sin(Math.PI * phase), 2400 + Math.random() * 1800, 0.025);
+    t += 0.022 + Math.random() * 0.03;
+  }
+  // Caída: unos golpes secos más fuertes y unos rebotes.
+  const land = t0 + shake;
+  const hits = 3 + Math.floor(Math.random() * 3);
+  for (let i = 0; i < hits; i++) {
+    clack(c, land + i * (0.035 + Math.random() * 0.03), 0.16 / (1 + i * 0.55), 1500 + Math.random() * 900, 0.05);
+  }
+}
+
+/** Carta deslizándose del mazo y posándose boca arriba. */
+export function playCardDraw() {
+  const c = getCtx();
+  if (!c) return;
+  const at = c.currentTime + 0.01;
+  // Deslizamiento: ruido con filtro que sube de tono.
+  const src = c.createBufferSource();
+  src.buffer = noise(c);
+  const bp = c.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.Q.value = 1.4;
+  bp.frequency.setValueAtTime(1200, at);
+  bp.frequency.exponentialRampToValueAtTime(5200, at + 0.13);
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.exponentialRampToValueAtTime(0.14, at + 0.04);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + 0.16);
+  src.connect(bp);
+  bp.connect(g);
+  g.connect(c.destination);
+  src.start(at, Math.random() * 0.3);
+  src.stop(at + 0.18);
+  // Golpe suave al dejarla sobre la mesa.
+  clack(c, at + 0.15, 0.07, 900 + Math.random() * 300, 0.045);
+}

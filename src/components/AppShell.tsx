@@ -9,6 +9,8 @@ import { applyLayoutModeOrientation, useDisplayPrefs, type LayoutMode } from '..
 import {
   AUTO_VIEW_ONLY_TRIGGERED_EVENT,
   checkAndApplyAutoViewOnlyTimeout,
+  getAutoViewOnlyMinutes,
+  viewOnlyMinutesLabel,
   useViewOnlyMode,
 } from '../lib/editLock';
 import { saveAppearance, useAppearance } from '../lib/themes';
@@ -217,12 +219,12 @@ function useShellScrollAndAutoLock() {
     return () => cancelAnimationFrame(raf);
   }, [routeViewKey, navType, location.pathname]);
 
-  // Vigilante global de los 15 minutos sin modificaciones -> pasa solo a Modo Visualización
+  // Vigilante global del tiempo sin modificaciones (Ajustes) -> pasa solo a Modo Visualización
   useEffect(() => {
     checkAndApplyAutoViewOnlyTimeout();
 
     const onAutoLocked = () => {
-      toast.message('🔒 Modo Visualización activado automáticamente tras 15 minutos sin modificaciones');
+      toast.message(`🔒 Modo Visualización activado automáticamente tras ${viewOnlyMinutesLabel(getAutoViewOnlyMinutes())} sin modificaciones`);
     };
     const onWakeCheck = () => {
       if (document.visibilityState === 'visible') {

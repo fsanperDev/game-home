@@ -22,12 +22,19 @@ import { keys, useInvalidate, usePlayers } from '../../hooks/queries';
 import { api } from '../../lib/api';
 import {
   ARCADE_GAMES,
+  ARCADE_STORE_EVENT,
   clearArcadeSession,
   getEffectiveArcadeRules,
+  listAllActiveArcadeSessions,
+  selectArcadeSlot,
+  startNewArcadeSlot,
+  takeArcadeAutoResume,
   type ArcadeGameId,
   type SavedArcadeSessionSummary,
 } from '../../lib/arcadeStore';
 import { PLAYER_COLORS } from '../../lib/constants';
+import { loadDisplayPrefs } from '../../lib/displayPrefs';
+import { playCardDraw, playDiceShake } from '../../lib/sound';
 import { useViewOnlyMode } from '../../lib/editLock';
 import { alpha, cn } from '../../lib/utils';
 import { ArcadeGameHeroArt } from '../ArcadeVisuals3D';
@@ -53,29 +60,15 @@ const CPU_PROFILES = [
   { name: 'CPU As', avatar: '🎯', color: '#8B5CF6' },
 ];
 
-export function playSoftDiceOrCardSound(enabled: boolean, kind: 'dice' | 'card' = 'dice') {
+/** Sonido de mesa: dados agitándose (y cayendo) o carta sacada del mazo. `ms`: cuánto dura la agitación. */
+export function playSoftDiceOrCardSound(enabled: boolean, kind: 'dice' | 'card' = 'dice', ms?: number) {
   if (!enabled || typeof window === 'undefined') return;
   try {
-    const AC =
-      window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AC) return;
-    const ctx = new AC();
-    const steps = kind === 'dice' ? [0, 0.055, 0.11] : [0, 0.04];
-    steps.forEach((delay, idx) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = kind === 'dice' ? 'triangle' : 'sine';
-      osc.frequency.setValueAtTime((kind === 'dice' ? 200 : 420) + idx * 75 + Math.random() * 35, ctx.currentTime + delay);
-      gain.gain.setValueAtTime(0.055, ctx.currentTime + delay);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + 0.045);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(ctx.currentTime + delay);
-      osc.stop(ctx.currentTime + delay + 0.05);
-    });
-    setTimeout(() => void ctx.close().catch(() => {}), 320);
+    if (!loadDisplayPrefs().soundEffectsEnabled) return;
+    if (kind === 'dice') playDiceShake(ms);
+    else playCardDraw();
   } catch {
-    // ignore
+    // sin audio
   }
 }
 
@@ -150,6 +143,19 @@ export function ArcadeMatchSetupCard({
   const { data: savedPlayers = [] } = usePlayers();
 
   // Ningún jugador habitual marcado por defecto al entrar (tal como pidió el usuario)
+  // Desde el Salón se pulsó «Seguir» en una partida concreta: se continúa sin pasar por esta pantalla.
+  useEffect(() => {
+    if (onResumeSaved && takeArcadeAutoResume(gameId)) onResumeSaved();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const listMine = () => listAllActiveArcadeSessions().filter((x) => x.gameId === gameId);
+  const [sessions, setSessions] = useState(listMine);
+  useEffect(() => {
+    const sync = () => setSessions(listMine());
+    window.addEventListener(ARCADE_STORE_EVENT, sync);
+    return () => window.removeEventListener(ARCADE_STORE_EVENT, sync);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gameId]);
   const [selectedHumanIds, setSelectedHumanIds] = useState<string[]>([]);
   const [guestName, setGuestName] = useState('');
   const [guests, setGuests] = useState<{ id: string; name: string; avatar: string; color: string }[]>([]);
@@ -224,7 +230,8 @@ export function ArcadeMatchSetupCard({
       return toast.error(`Máximo ${maxPlayers} jugadores en total para ${meta.title}.`);
     }
 
-    clearArcadeSession(gameId);
+    // Partida nueva en un hueco propio: las que ya estaban empezadas se quedan guardadas.
+    startNewArcadeSlot(gameId);
     onStartNew({ seats: built, recordInStats, soundOn });
   }
 
@@ -267,25 +274,43 @@ export function ArcadeMatchSetupCard({
         </div>
       </div>
 
-      {savedSummary && onResumeSaved && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-emerald-500/50 bg-emerald-500/12 p-4 shadow-md">
-          <div>
-            <p className="text-[11px] font-extrabold tracking-wider text-emerald-300 uppercase">
-              Partida en curso guardada automáticamente
-            </p>
-            <p className="mt-0.5 text-sm font-extrabold text-zinc-50">{savedSummary.label}</p>
-            <p className="text-xs text-zinc-300">Jugadores: {savedSummary.playersText}</p>
-          </div>
-          <div className="flex items-center gap-2">
-            {onDiscardSaved && (
-              <Button variant="outline" size="sm" onClick={onDiscardSaved}>
-                <Trash2 className="size-3.5 text-rose-400" /> Descartar
-              </Button>
-            )}
-            <Button className="bg-emerald-600 hover:bg-emerald-500" onClick={onResumeSaved}>
-              <Play className="size-4 fill-current" /> Continuar partida
-            </Button>
-          </div>
+      {onResumeSaved && sessions.length > 0 && (
+        <div className="space-y-2 rounded-2xl border-2 border-emerald-500/50 bg-emerald-500/12 p-4 shadow-md">
+          <p className="text-[11px] font-extrabold tracking-wider text-emerald-300 uppercase">
+            {sessions.length === 1 ? 'Partida empezada (se guarda sola)' : `${sessions.length} partidas empezadas (se guardan solas)`}
+          </p>
+          {sessions.map((sess) => (
+            <div key={sess.slot} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-black/15 p-2.5">
+              <div className="min-w-0">
+                <p className="text-sm font-extrabold text-zinc-50">{sess.label}</p>
+                <p className="text-xs text-zinc-300">
+                  Jugadores: {sess.playersText} · {new Date(sess.savedAt).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    clearArcadeSession(gameId, sess.slot);
+                    if (sess.slot === savedSummary?.slot) onDiscardSaved?.();
+                  }}
+                >
+                  <Trash2 className="size-3.5 text-rose-400" /> Descartar
+                </Button>
+                <Button
+                  className="bg-emerald-600 hover:bg-emerald-500"
+                  onClick={() => {
+                    selectArcadeSlot(gameId, sess.slot);
+                    onResumeSaved();
+                  }}
+                >
+                  <Play className="size-4 fill-current" /> Continuar
+                </Button>
+              </div>
+            </div>
+          ))}
+          <p className="text-[11px] text-zinc-400">Si empiezas otra partida abajo, estas siguen guardadas.</p>
         </div>
       )}
 
@@ -383,7 +408,7 @@ export function ArcadeMatchSetupCard({
         <div className="card space-y-3.5 p-4 lg:col-span-5">
           <div className="flex items-center gap-2">
             <Bot className="size-4 text-cyan-400" />
-            <h2 className="text-sm font-extrabold text-zinc-100">2. Rivales CPU (locales, sin gastar IA)</h2>
+            <h2 className="text-sm font-extrabold text-zinc-100">2. Rivales CPU</h2>
           </div>
 
           <div>

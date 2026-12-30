@@ -142,8 +142,9 @@ export function Flip7VengeanceGame({ customCover, onBackToLobby }: { customCover
     const pid = currentPlayer(game);
     if (!seatOf(pid)?.isCpu) return;
     const t = setTimeout(() => {
-      playSoftDiceOrCardSound(soundOn, 'card');
-      setGame((g) => (g ? (cpuWantsHit(g, pid) ? hit(g, names) : stay(g, names)) : g));
+      const wants = cpuWantsHit(game, pid);
+      if (wants) playSoftDiceOrCardSound(soundOn, 'card');
+      setGame((g) => (g ? (wants ? hit(g, names) : stay(g, names)) : g));
     }, 850);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -182,7 +182,7 @@ export function YahtzeeGame({
   function roll(holdOverride?: Set<number>) {
     if (rolling || rollsUsed >= maxRolls) return;
     haptic(16);
-    playSoftDiceOrCardSound(soundOn, 'dice');
+    playSoftDiceOrCardSound(soundOn, 'dice', 340);
     setRolling(true);
     setTimeout(() => {
       setDice((prev) =>
@@ -653,7 +653,7 @@ export function FarkleGame({
     const nextTurnPts = turnPoints + addedPts;
     setTurnPoints(nextTurnPts);
     haptic(18);
-    playSoftDiceOrCardSound(soundOn, 'dice');
+    playSoftDiceOrCardSound(soundOn, 'dice', 360);
     setRolling(true);
 
     setTimeout(() => {
@@ -1037,7 +1037,7 @@ export function MartinettiGame({
   function handleRoll() {
     if (!curSeat || rolling) return;
     haptic(18);
-    playSoftDiceOrCardSound(soundOn, 'dice');
+    playSoftDiceOrCardSound(soundOn, 'dice', 380);
     setRolling(true);
     setLastGainSteps(null);
 

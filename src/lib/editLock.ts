@@ -3,8 +3,42 @@ import { useEffect, useState } from 'react';
 const VIEW_ONLY_STORAGE_KEY = 'gamehome.view_only_mode.v1';
 const LAST_MODIFICATION_TS_KEY = 'gamehome.last_edit_ts.v1';
 
-/** 15 minutos exactos sin modificaciones en la app -> pasa automáticamente a Modo Visualización. */
-export const AUTO_VIEW_ONLY_TIMEOUT_MS = 15 * 60 * 1000;
+const TIMEOUT_MIN_KEY = 'gamehome.view_only_timeout_min.v1';
+
+/** Minutos sin modificaciones para pasar solo a Modo Visualización (por defecto 15). 0 = nunca. */
+export const DEFAULT_VIEW_ONLY_MINUTES = 15;
+export const VIEW_ONLY_MINUTE_OPTIONS = [5, 10, 15, 30, 60, 120, 0] as const;
+
+export function getAutoViewOnlyMinutes(): number {
+  try {
+    const raw = globalThis.localStorage?.getItem(TIMEOUT_MIN_KEY);
+    if (raw === null || raw === undefined) return DEFAULT_VIEW_ONLY_MINUTES;
+    const n = Number(raw);
+    return Number.isFinite(n) && n >= 0 && n <= 24 * 60 ? Math.round(n) : DEFAULT_VIEW_ONLY_MINUTES;
+  } catch {
+    return DEFAULT_VIEW_ONLY_MINUTES;
+  }
+}
+
+/** Cambia el tiempo de bloqueo automático (0 = no se bloquea nunca solo). La cuenta empieza de nuevo. */
+export function setAutoViewOnlyMinutes(min: number): void {
+  try {
+    globalThis.localStorage?.setItem(TIMEOUT_MIN_KEY, String(Math.max(0, Math.min(24 * 60, Math.round(min)))));
+    globalThis.localStorage?.setItem(LAST_MODIFICATION_TS_KEY, String(Date.now()));
+  } catch {
+    // ignore
+  }
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(VIEW_ONLY_EVENT));
+}
+
+/** Texto para mostrar el tiempo elegido. */
+export function viewOnlyMinutesLabel(min: number): string {
+  if (!min) return 'nunca';
+  if (min % 60 === 0) return min === 60 ? '1 hora' : `${min / 60} horas`;
+  return `${min} min`;
+}
+
+const timeoutMs = () => getAutoViewOnlyMinutes() * 60 * 1000;
 
 export const VIEW_ONLY_EVENT = 'gamehome:view-only-mode';
 export const AUTO_VIEW_ONLY_TRIGGERED_EVENT = 'gamehome:auto-view-only-triggered';
@@ -22,7 +56,7 @@ export function getLastModificationTimestamp(): number {
     const raw = globalThis.localStorage?.getItem(LAST_MODIFICATION_TS_KEY);
     const n = raw ? Number(raw) : NaN;
     if (Number.isFinite(n) && n > 0) return n;
-    // Si aún no había marca guardada y está en modo edición, iniciamos la ventana de 15 min desde ahora
+    // Si aún no había marca guardada y está en modo edición, iniciamos la ventana de bloqueo desde ahora
     const now = Date.now();
     globalThis.localStorage?.setItem(LAST_MODIFICATION_TS_KEY, String(now));
     return now;
@@ -31,7 +65,7 @@ export function getLastModificationTimestamp(): number {
   }
 }
 
-/** Registra que se acaba de realizar una modificación en la app, reiniciando la cuenta atrás de 15 minutos. */
+/** Registra que se acaba de realizar una modificación en la app, reiniciando la cuenta atrás. */
 export function touchLastEditModification(): void {
   try {
     globalThis.localStorage?.setItem(LAST_MODIFICATION_TS_KEY, String(Date.now()));
@@ -43,11 +77,13 @@ export function touchLastEditModification(): void {
   }
 }
 
-/** Comprueba si han transcurrido >= 15 min desde la última modificación y activa Modo Visualización automáticamente. */
+/** Comprueba si han transcurrido el tiempo elegido desde la última modificación y activa Modo Visualización automáticamente. */
 export function checkAndApplyAutoViewOnlyTimeout(silent = false): boolean {
   if (readRawViewOnlyFlag()) return true;
+  const ms = timeoutMs();
+  if (!ms) return false;
   const lastTs = getLastModificationTimestamp();
-  if (Date.now() - lastTs >= AUTO_VIEW_ONLY_TIMEOUT_MS) {
+  if (Date.now() - lastTs >= ms) {
     try {
       globalThis.localStorage?.setItem(VIEW_ONLY_STORAGE_KEY, '1');
     } catch {
@@ -66,8 +102,10 @@ export function checkAndApplyAutoViewOnlyTimeout(silent = false): boolean {
 
 export function getRemainingEditMs(): number {
   if (readRawViewOnlyFlag()) return 0;
+  const ms = timeoutMs();
+  if (!ms) return Infinity;
   const elapsed = Date.now() - getLastModificationTimestamp();
-  return Math.max(0, AUTO_VIEW_ONLY_TIMEOUT_MS - elapsed);
+  return Math.max(0, ms - elapsed);
 }
 
 export function isViewOnlyMode(): boolean {
@@ -81,7 +119,7 @@ export function setViewOnlyMode(viewOnly: boolean): boolean {
       globalThis.localStorage?.setItem(VIEW_ONLY_STORAGE_KEY, '1');
     } else {
       globalThis.localStorage?.removeItem(VIEW_ONLY_STORAGE_KEY);
-      // Al desbloquear manualmente a Modo Edición, damos un margen limpio de 15 minutos desde este instante
+      // Al desbloquear manualmente a Modo Edición, damos un margen limpio desde este instante
       globalThis.localStorage?.setItem(LAST_MODIFICATION_TS_KEY, String(Date.now()));
     }
   } catch {
@@ -129,5 +167,5 @@ export function useEditRemainingMinutes(): number {
     };
   }, []);
 
-  return Math.max(1, Math.ceil(remMs / 60_000));
+  return Number.isFinite(remMs) ? Math.max(1, Math.ceil(remMs / 60_000)) : Infinity;
 }
