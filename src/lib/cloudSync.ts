@@ -28,13 +28,6 @@ export const GAMEHOME_WORKER_SNIPPET: string = workerSource;
 /** Longitud mínima del secreto del Worker (SYNC_SECRET). */
 export const MIN_SYNC_SECRET = 24;
 
-/** Genera un SYNC_SECRET aleatorio y largo (sin caracteres ambiguos). */
-export function generateSyncSecret(length = 40): string {
-  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
-  const bytes = crypto.getRandomValues(new Uint8Array(length));
-  return Array.from(bytes, (b) => abc[b % abc.length]).join('');
-}
-
 const PBKDF2_ITERATIONS = 250000;
 
 const SYNC_KEYS = {
@@ -761,7 +754,7 @@ export async function diagnoseCloudVault(override?: Partial<CloudCredentials>): 
     throw new Error('⚠️ Worker activo, pero falta vincular el KV Namespace con el nombre GAMEHOME_KV en Settings → Bindings.');
   }
   if (pingData.secretTooShort) {
-    throw new Error(`⚠️ El SYNC_SECRET de Cloudflare es demasiado corto: usa al menos ${MIN_SYNC_SECRET} caracteres (pulsa «Generar» en la app).`);
+    throw new Error(`⚠️ El SYNC_SECRET de Cloudflare es demasiado corto: usa al menos ${MIN_SYNC_SECRET} caracteres: cámbialo en Settings → Variables and Secrets.`);
   }
   if (!pingData.secretConfigured) {
     throw new Error('⚠️ KV vinculado, pero falta crear el secreto SYNC_SECRET en Settings → Variables and Secrets.');
@@ -837,7 +830,7 @@ export async function runEncryptedCloudSync(
   if (!workerBaseUrl) throw new Error('1️⃣ Configura primero la URL de tu Cloudflare Worker.');
   if (!syncToken) throw new Error('2️⃣ Introduce el Token del Worker (SYNC_SECRET) en Cerradura 1.');
   if (syncToken.length < MIN_SYNC_SECRET) {
-    throw new Error(`2️⃣ El SYNC_SECRET debe tener al menos ${MIN_SYNC_SECRET} caracteres (pulsa «Generar secreto»).`);
+    throw new Error(`2️⃣ El SYNC_SECRET debe tener al menos ${MIN_SYNC_SECRET} caracteres.`);
   }
   if (!masterPass || masterPass.length < 8) {
     throw new Error('3️⃣ Introduce tu Contraseña Maestra (mínimo 8 caracteres) en Cerradura 2.');

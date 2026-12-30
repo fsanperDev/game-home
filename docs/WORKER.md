@@ -11,12 +11,13 @@ Tiempo: unos 10 minutos. El plan gratuito de Cloudflare es suficiente.
 
 ---
 
-## Paso 0 · Prepara el secreto en Game Home
+## Paso 0 · Prepara el secreto (SYNC_SECRET)
 
-1. Abre Game Home → **Ajustes › Nube**.
-2. En «Cerradura 1 · Token del Worker», pulsa **Generar secreto**. Se rellena y se copia al portapapeles
-   (40 caracteres; el Worker exige al menos 24).
-3. Pégalo en un sitio seguro (por ejemplo tu gestor de contraseñas): lo necesitarás en Cloudflare y en tu otro dispositivo.
+Es la contraseña entre Game Home y tu Worker. Debe tener **al menos 24 caracteres** y no ser una palabra ni una frase.
+
+1. Créala con el generador de contraseñas de tu gestor (Bitwarden, 1Password, el de Google o el llavero de Apple):
+   longitud 32 o más, letras y números (sin símbolos, para que no dé problemas al copiarla).
+2. Guárdala en tu gestor con el nombre «Game Home · SYNC_SECRET»: la necesitarás en Cloudflare y en cada dispositivo.
 
 ## Paso 1 · Crea la cuenta y el Worker
 
@@ -56,7 +57,7 @@ con esa dirección exacta, sin barra final. Puedes poner varias separadas por co
 
 1. Game Home → **Ajustes › Nube**.
 2. **URL del Worker:** la del paso 1.
-3. **Cerradura 1:** el secreto (ya está si lo generaste aquí).
+3. **Cerradura 1:** el secreto del paso 0.
 4. **Cerradura 2 · Contraseña maestra:** invéntate una de al menos 8 caracteres. **No se guarda en Cloudflare**:
    si la olvidas, el bloque cifrado no se puede recuperar.
 5. **Guardar credenciales** → **Diagnosticar**. Debe salir «✅ Conexión y Cerradura 1 verificadas».
@@ -86,7 +87,7 @@ alrededor de 1.000 escrituras al día y 25 MB por valor. Cada sincronización ha
 no actives la sincronización automática si sincronizas cientos de veces al día. Las imágenes de las piezas
 se guardan reducidas (900 px) para que el bloque no crezca demasiado.
 
-**Cambiar el secreto:** genera otro en la app, cámbialo en Cloudflare (paso 4) y en todos tus dispositivos.
+**Cambiar el secreto:** crea otro con tu gestor de contraseñas, cámbialo en Cloudflare (paso 4) y en todos tus dispositivos.
 
 **Borrar la nube:** en Cloudflare → Workers KV → `game-home-vault` → borra las claves `game_home_vault_v1` y
 `game_home_vault_v1_prev`, o elimina el KV entero.

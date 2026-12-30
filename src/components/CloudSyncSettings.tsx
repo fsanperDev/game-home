@@ -21,7 +21,6 @@ import {
   diagnoseCloudVault,
   GAMEHOME_WORKER_SNIPPET,
   MIN_SYNC_SECRET,
-  generateSyncSecret,
   getCloudSyncStatus,
   getLatestLocalPreSyncMeta,
   undoLastLocalSync,
@@ -307,25 +306,7 @@ export function CloudSyncSettings() {
               {showToken ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
             </button>
           </div>
-          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-zinc-400">
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={async () => {
-                const sec = generateSyncSecret();
-                setSyncToken(sec);
-                setShowToken(true);
-                try {
-                  await navigator.clipboard.writeText(sec);
-                  toast.success('Secreto generado y copiado: pégalo en Cloudflare como SYNC_SECRET');
-                } catch {
-                  toast.success('Secreto generado: cópialo y pégalo en Cloudflare como SYNC_SECRET');
-                }
-              }}
-            >
-              Generar secreto
-            </Button>
+          <div className="mt-1.5 text-[11px] text-zinc-400">
             <span>
               Mínimo {MIN_SYNC_SECRET} caracteres
               {syncToken.trim() && syncToken.trim().length < MIN_SYNC_SECRET ? ` · el tuyo tiene ${syncToken.trim().length}` : ''}.
