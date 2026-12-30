@@ -29,6 +29,9 @@ export async function saveBoardFromText(text: string): Promise<GalaxyBoard> {
   } catch {
     throw new Error('El fichero no es un JSON válido.');
   }
+  if ((parsed as { type?: string })?.type === 'kit-de-piezas') {
+    throw new Error('Este fichero es el kit de piezas (tapete, Bowsy y monedas): impórtalo en el Salón › Piezas › Importar. El fichero del tablero es otro.');
+  }
   const b = (parsed as { board?: unknown })?.board ?? parsed;
   const problem = boardProblems(b);
   if (problem) throw new Error(problem);

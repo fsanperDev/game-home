@@ -53,3 +53,26 @@ export async function prepareImage(file: File | Blob): Promise<string> {
 
 /** Tamaño aproximado en KB de una data URL. */
 export const dataUrlKb = (s: string) => (s.startsWith('data:') ? Math.round((s.length * 3) / 4 / 1024) : 0);
+
+/**
+ * Gira una imagen 90° (a la derecha) o −90° (a la izquierda) y la devuelve como data URL.
+ * Conserva la transparencia. Las imágenes de otras webs (https) no se pueden girar aquí.
+ */
+export async function rotateImage(src: string, dir: 1 | -1): Promise<string> {
+  if (!src.startsWith('data:')) throw new Error('Solo se pueden girar las imágenes subidas desde tu dispositivo.');
+  const img = await loadImage(src);
+  const w = img.naturalWidth;
+  const h = img.naturalHeight;
+  const canvas = document.createElement('canvas');
+  canvas.width = h;
+  canvas.height = w;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Este navegador no puede girar imágenes.');
+  ctx.translate(h / 2, w / 2);
+  ctx.rotate((dir * Math.PI) / 2);
+  ctx.drawImage(img, -w / 2, -h / 2);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (src.startsWith('data:image/jpeg') || !hasAlpha(ctx, h, w)) return canvas.toDataURL('image/jpeg', 0.9);
+  const webp = canvas.toDataURL('image/webp', 0.92);
+  return webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/png');
+}

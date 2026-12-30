@@ -135,19 +135,26 @@ const fromLines = (txt: string) =>
     .map((l) => l.trim())
     .filter(Boolean);
 
-export function ArcadeGameSettingsDialog({
-  gameId,
-  open,
-  initialTab = 'options',
-  onClose,
-}: {
+interface SettingsDialogProps {
   gameId: ArcadeGameId | null;
   open: boolean;
   initialTab?: 'options' | 'rules' | 'cards';
   onClose: () => void;
-}) {
+}
+
+/** Sin juego elegido no se dibuja nada; con juego, el diálogo (los hooks van siempre en el mismo orden). */
+export function ArcadeGameSettingsDialog(props: SettingsDialogProps) {
+  if (!props.gameId) return null;
+  return <SettingsDialogBody key={props.gameId} {...props} gameId={props.gameId} />;
+}
+
+function SettingsDialogBody({
+  gameId,
+  open,
+  initialTab = 'options',
+  onClose,
+}: SettingsDialogProps & { gameId: ArcadeGameId }) {
   const navigate = useNavigate();
-  if (!gameId) return null;
   const meta = ARCADE_GAMES.find((g) => g.id === gameId)!;
   const isCardGame = Boolean(meta.isCardGame) && (gameId === 'flip7' || gameId === 'skyjo' || gameId === 'siete_media' || gameId === 'flip7v' || gameId === 'jungo' || gameId === 'virus');
 

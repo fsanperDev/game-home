@@ -1,9 +1,9 @@
-import { ArrowLeft, Check, Download, ImagePlus, Layers, Loader2, Lock, RotateCcw, Trash2, Upload, Wand2, X } from 'lucide-react';
+import { ArrowLeft, Check, Download, ImagePlus, Layers, Loader2, Lock, RotateCcw, RotateCcwSquare, RotateCwSquare, Trash2, Upload, Wand2, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { ARCADE_GAMES, type ArcadeGameId } from '../../lib/arcadeStore';
 import { useViewOnlyMode } from '../../lib/editLock';
-import { dataUrlKb, prepareImage } from '../../lib/kit/image';
+import { dataUrlKb, prepareImage, rotateImage } from '../../lib/kit/image';
 import {
   CARD_PRESETS,
   cardSlots,
@@ -815,6 +815,23 @@ function Inspector({
   const fileRef = useRef<HTMLInputElement>(null);
   const pan = useRef<{ x: number; y: number; ax: number; ay: number; w: number; h: number } | null>(null);
   const set = (patch: Partial<PieceArt> | null) => update((k) => writeArt(k, selKey, patch === null ? null : { ...readArt(k, selKey), ...patch }));
+  const [rotating, setRotating] = useState(false);
+  /** Gira la imagen de la pieza 90° y la guarda ya girada (así se ve igual en todas partes). */
+  async function rotate(dir: 1 | -1) {
+    if (!art.image) return;
+    setRotating(true);
+    try {
+      const out = await rotateImage(art.image, dir);
+      // Al girar, el encuadre se intercambia (x ↔ y) para que siga mirando a la misma zona.
+      const x = art.x ?? 50;
+      const y = art.y ?? 50;
+      set({ image: out, x: dir === 1 ? 100 - y : y, y: dir === 1 ? x : 100 - x });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'No se pudo girar la imagen.');
+    } finally {
+      setRotating(false);
+    }
+  }
 
   // Vista previa grande: misma forma que en la mesa.
   const shape = kit.cards.shape;
@@ -903,6 +920,16 @@ function Inspector({
           <Button size="sm" variant="secondary" onClick={() => fileRef.current?.click()}>
             <ImagePlus className="size-4" /> {art.image ? 'Cambiar imagen' : 'Subir imagen'}
           </Button>
+          {art.image && (
+            <>
+              <Button size="sm" variant="secondary" disabled={rotating} onClick={() => void rotate(-1)} aria-label="Girar a la izquierda" title="Girar 90° a la izquierda">
+                <RotateCcwSquare className="size-4" /> Girar a la izquierda
+              </Button>
+              <Button size="sm" variant="secondary" disabled={rotating} onClick={() => void rotate(1)} aria-label="Girar a la derecha" title="Girar 90° a la derecha">
+                <RotateCwSquare className="size-4" /> Girar a la derecha
+              </Button>
+            </>
+          )}
           {art.image && (
             <Button size="sm" variant="danger" onClick={() => set({ image: null })}>
               <Trash2 className="size-4" /> Quitar imagen

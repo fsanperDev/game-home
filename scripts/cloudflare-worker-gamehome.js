@@ -9,7 +9,7 @@
  *
  * Configuración en dash.cloudflare.com → Workers → tu Worker → Settings:
  *   - Bindings → KV namespace → nombre de la variable: GAMEHOME_KV
- *   - Variables and Secrets → Secret → SYNC_SECRET  (mínimo 24 caracteres; la app te genera uno)
+ *   - Variables and Secrets → Secret → SYNC_SECRET  (mínimo 24 caracteres; créalo con tu gestor de contraseñas)
  *   - Variables and Secrets → Text   → ALLOWED_ORIGIN = https://fsanperdev.github.io   (opcional; es el valor por defecto)
  */
 
