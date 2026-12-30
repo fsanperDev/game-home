@@ -283,7 +283,7 @@ export function KitEditor({ gameId, onClose }: { gameId: ArcadeGameId; onClose: 
         <input ref={importRef} type="file" accept="application/json,.json" className="hidden" aria-label="Archivo de kit" onChange={(e) => void onImport(e.target.files?.[0])} />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[260px_1fr_320px]">
+      <div className="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)_320px]">
         {/* Biblioteca */}
         <section
           aria-label="Biblioteca de imágenes"
@@ -422,8 +422,8 @@ function Group({ title, children, onFill, fillable }: { title: string; children:
 function Num({ label, value, onChange, min, max, step = 1, suffix }: { label: string; value: number; onChange: (v: number) => void; min: number; max: number; step?: number; suffix?: string }) {
   return (
     <label className="flex items-center gap-2 text-xs text-zinc-300">
-      <span className="w-24 shrink-0">{label}</span>
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="flex-1 accent-violet-500" aria-label={label} />
+      <span className="w-20 shrink-0 sm:w-24">{label}</span>
+      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="min-w-0 flex-1 accent-violet-500" aria-label={label} />
       <input
         type="number"
         min={min}
@@ -431,10 +431,10 @@ function Num({ label, value, onChange, min, max, step = 1, suffix }: { label: st
         step={step}
         value={value}
         onChange={(e) => e.target.value !== '' && onChange(Math.min(max, Math.max(min, Number(e.target.value))))}
-        className="field h-8 w-16 px-2 text-right font-mono text-xs"
+        className="field h-8 w-16 shrink-0 px-2 text-right font-mono text-xs"
         aria-label={`${label} (número)`}
       />
-      {suffix && <span className="w-5 text-zinc-500">{suffix}</span>}
+      {suffix && <span className="w-5 shrink-0 text-zinc-500">{suffix}</span>}
     </label>
   );
 }
@@ -538,21 +538,32 @@ function CardsTab({
 function CardShapePanel({ kit, update, readOnly }: { kit: GameKit; update: Update; readOnly: boolean }) {
   const shape = kit.cards.shape;
   const [lock, setLock] = useState(true);
-  const drag = useRef<{ x: number; y: number; w: number; h: number } | null>(null);
+  const drag = useRef<{ x: number; y: number; w: number; h: number; s: number } | null>(null);
+  /** Ajusta a los límites sin deformar la carta (para «mantener proporción» y los formatos). */
+  const setSizeKeep = (w: number, h: number) => {
+    const f = Math.min(1, 240 / w, 320 / h);
+    const g = Math.max(1, 30 / (w * f), 30 / (h * f));
+    setSize(Math.min(240, w * f * g), Math.min(320, h * f * g));
+  };
   const setSize = (w: number, h: number) =>
     update((k) => {
       k.cards.shape.width = Math.round(Math.min(240, Math.max(30, w)));
       k.cards.shape.height = Math.round(Math.min(320, Math.max(30, h)));
     });
   const ratio = shape.width / shape.height;
+  // La vista previa cabe siempre en su caja: si la carta es grande se dibuja a escala.
+  const BOX = 200;
+  const scale = Math.min(1, BOX / shape.height, BOX / shape.width);
 
   return (
-    <section className="card grid gap-4 p-3 sm:grid-cols-[auto_1fr]" aria-label="Tamaño de las cartas">
-      <div className="flex min-h-40 items-center justify-center rounded-2xl bg-black/30 p-4" style={{ minWidth: Math.min(260, shape.width + 40) }}>
-        <div className="relative" style={{ width: shape.width, height: shape.height }}>
+    <section className="card @container p-3" aria-label="Tamaño de las cartas">
+      <div className="grid gap-4 @xl:grid-cols-[220px_minmax(0,1fr)]">
+      <div className="relative flex h-[232px] min-w-0 items-center justify-center rounded-2xl bg-black/30 p-4">
+        {scale < 1 && <span className="absolute top-2 left-2 text-[10px] text-zinc-500">Vista al {Math.round(scale * 100)} %</span>}
+        <div className="relative" style={{ width: shape.width * scale, height: shape.height * scale }}>
           <div
             className="absolute inset-0 overflow-hidden border-solid bg-gradient-to-br from-violet-500 to-indigo-800"
-            style={{ borderRadius: shape.radius, borderWidth: shape.border, borderColor: shape.borderColor }}
+            style={{ borderRadius: shape.radius * scale, borderWidth: Math.max(shape.border ? 1 : 0, shape.border * scale), borderColor: shape.borderColor }}
           >
             {kit.cards.back.image && <ArtImage art={kit.cards.back} />}
           </div>
@@ -566,29 +577,34 @@ function CardShapePanel({ kit, update, readOnly }: { kit: GameKit; update: Updat
               style={{ touchAction: 'none' }}
               onPointerDown={(e) => {
                 (e.target as HTMLElement).setPointerCapture(e.pointerId);
-                drag.current = { x: e.clientX, y: e.clientY, w: shape.width, h: shape.height };
+                drag.current = { x: e.clientX, y: e.clientY, w: shape.width, h: shape.height, s: scale };
               }}
               onPointerMove={(e) => {
                 const d = drag.current;
                 if (!d) return;
-                const w = d.w + (e.clientX - d.x);
-                setSize(w, lock ? w / ratio : d.h + (e.clientY - d.y));
+                // El movimiento se mide en la vista (a escala) y se pasa a píxeles reales.
+                const w = d.w + (e.clientX - d.x) / d.s;
+                if (lock) setSizeKeep(w, w / ratio);
+                else setSize(w, d.h + (e.clientY - d.y) / d.s);
               }}
               onPointerUp={() => (drag.current = null)}
               onKeyDown={(e) => {
                 const step = e.shiftKey ? 10 : 2;
-                if (e.key === 'ArrowRight' || e.key === 'ArrowUp') setSize(shape.width + step, lock ? (shape.width + step) / ratio : shape.height);
-                if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') setSize(shape.width - step, lock ? (shape.width - step) / ratio : shape.height);
+                const move = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? step : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -step : 0;
+                if (!move) return;
+                e.preventDefault();
+                if (lock) setSizeKeep(shape.width + move, (shape.width + move) / ratio);
+                else setSize(shape.width + move, shape.height);
               }}
             />
           )}
         </div>
       </div>
-      <div className="space-y-2">
+      <div className="min-w-0 space-y-2">
         <h3 className="text-sm font-bold">Tamaño y forma de las cartas</h3>
         <p className="text-[11px] text-zinc-500">Las imágenes se adaptan solas al tamaño. Arrastra la esquina de la carta o usa los números.</p>
-        <Num label="Ancho" value={shape.width} min={30} max={240} suffix="px" onChange={(w) => setSize(w, lock ? w / ratio : shape.height)} />
-        <Num label="Alto" value={shape.height} min={30} max={320} suffix="px" onChange={(h) => setSize(lock ? h * ratio : shape.width, h)} />
+        <Num label="Ancho" value={shape.width} min={30} max={240} suffix="px" onChange={(w) => (lock ? setSizeKeep(w, w / ratio) : setSize(w, shape.height))} />
+        <Num label="Alto" value={shape.height} min={30} max={320} suffix="px" onChange={(h) => (lock ? setSizeKeep(h * ratio, h) : setSize(shape.width, h))} />
         <label className="flex items-center gap-2 text-xs text-zinc-300">
           <input type="checkbox" checked={lock} onChange={(e) => setLock(e.target.checked)} className="accent-violet-500" /> Mantener proporción
         </label>
@@ -598,7 +614,7 @@ function CardShapePanel({ kit, update, readOnly }: { kit: GameKit; update: Updat
               key={p.id}
               type="button"
               disabled={readOnly}
-              onClick={() => setSize(shape.width, (shape.width * p.ratio[1]) / p.ratio[0])}
+              onClick={() => setSizeKeep(shape.width, (shape.width * p.ratio[1]) / p.ratio[0])}
               className="rounded-lg border border-line px-2 py-1 text-[11px] text-zinc-300 hover:bg-surface-2"
             >
               {p.label}
@@ -608,6 +624,7 @@ function CardShapePanel({ kit, update, readOnly }: { kit: GameKit; update: Updat
         <Num label="Esquinas" value={shape.radius} min={0} max={60} suffix="px" onChange={(v) => update((k) => (k.cards.shape.radius = v))} />
         <Num label="Borde" value={shape.border} min={0} max={8} suffix="px" onChange={(v) => update((k) => (k.cards.shape.border = v))} />
         <ColorInput label="Color del borde" value={shape.borderColor} onChange={(v) => update((k) => (k.cards.shape.borderColor = v))} />
+      </div>
       </div>
     </section>
   );
