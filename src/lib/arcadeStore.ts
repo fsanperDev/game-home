@@ -768,3 +768,35 @@ export function listAllActiveArcadeSessions(): SavedArcadeSessionSummary[] {
   out.sort((a, b) => b.savedAt.localeCompare(a.savedAt));
   return out;
 }
+
+// ---------------------------------------------------------------------------
+// Duración de cada juego del Salón (la que se ve en su tarjeta). Si no se pone, se usa la de su ficha.
+// ---------------------------------------------------------------------------
+const DURATIONS_KEY = 'gamehome.arcade.durations.v1';
+
+export function loadArcadeDurations(): Partial<Record<ArcadeGameId, string>> {
+  try {
+    const raw = localStorage.getItem(DURATIONS_KEY);
+    const parsed = raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
+    const out: Partial<Record<ArcadeGameId, string>> = {};
+    for (const g of ARCADE_GAMES) {
+      const v = parsed[g.id];
+      if (typeof v === 'string' && v.trim()) out[g.id] = v.trim().slice(0, 24);
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+export function saveArcadeDuration(gameId: ArcadeGameId, text: string | null): void {
+  try {
+    const cur = loadArcadeDurations();
+    if (text && text.trim()) cur[gameId] = text.trim().slice(0, 24);
+    else delete cur[gameId];
+    localStorage.setItem(DURATIONS_KEY, JSON.stringify(cur));
+    emitArcadeStoreChanged();
+  } catch {
+    // ignore
+  }
+}

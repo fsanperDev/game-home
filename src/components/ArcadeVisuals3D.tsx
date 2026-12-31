@@ -1,9 +1,9 @@
-import { ImagePlus, Lock, Upload, X } from 'lucide-react';
+import { Clock, ImagePlus, Lock, Upload, X } from 'lucide-react';
 import { motion } from 'motion/react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import type { DiceFaceKey } from '../engine/dice';
-import { ARCADE_GAMES, saveArcadeCustomCover, type ArcadeGameId } from '../lib/arcadeStore';
+import { ARCADE_GAMES, loadArcadeDurations, saveArcadeCustomCover, saveArcadeDuration, type ArcadeGameId } from '../lib/arcadeStore';
 import { alpha, cn } from '../lib/utils';
 import { ResilientGameImg } from './ResilientGameImg';
 import { prepareImage } from '../lib/kit/image';
@@ -609,6 +609,38 @@ export function Die3DPip({
 }
 
 /** Arte visual 3D de portada por defecto para cada juego del salón Jugar (si el usuario no ha subido foto personalizada). */
+/**
+ * Portada del Salón como en las fichas de Fun Party: la imagen con su proporción natural (sin recortar ni deformar),
+ * centrada, con esquinas redondeadas y borde del color del juego. Sin imagen, la escena 3D del juego, más grande.
+ */
+export function SalonGameCover({ gameId, src, color }: { gameId: ArcadeGameId; src?: string | null; color: string }) {
+  const [state, setState] = useState<'loading' | 'ok' | 'error'>('loading');
+  useEffect(() => setState('loading'), [src]);
+  const showArt = !src || state === 'error';
+  return (
+    <div className="flex h-44 w-full items-center justify-center px-3 pt-3.5 pb-1">
+      {showArt && (
+        <div className="origin-center scale-[1.45]">
+          <ArcadeGameHeroArt gameId={gameId} />
+        </div>
+      )}
+      {src && state !== 'error' && (
+        <ResilientGameImg
+          src={src}
+          alt=""
+          onLoadSuccess={() => setState('ok')}
+          onAllFailed={() => setState('error')}
+          style={{ borderColor: `color-mix(in srgb, ${color} 55%, transparent)` }}
+          className={cn(
+            'block h-auto max-h-40 w-auto max-w-full rounded-2xl border-2 shadow-[0_8px_22px_-8px_rgba(0,0,0,0.5)] transition-opacity duration-200',
+            state === 'ok' ? 'opacity-100' : 'h-0 opacity-0',
+          )}
+        />
+      )}
+    </div>
+  );
+}
+
 export function ArcadeGameHeroArt({ gameId, customSrc }: { gameId: ArcadeGameId; customSrc?: string | null }) {
   const [failed, setFailed] = useState(false);
 
@@ -775,16 +807,20 @@ export function ArcadeGameHeroArt({ gameId, customSrc }: { gameId: ArcadeGameId;
 export function ArcadeCoverEditorModal({
   gameId,
   currentCustomSrc,
+  catalogDuration,
   open,
   onClose,
 }: {
   gameId: ArcadeGameId;
   currentCustomSrc?: string | null;
+  /** Duración de la ficha del juego (se muestra si no se pone otra). */
+  catalogDuration?: string | null;
   open: boolean;
   onClose: () => void;
 }) {
   const meta = ARCADE_GAMES.find((g) => g.id === gameId)!;
   const [image, setImage] = useState(currentCustomSrc ?? '');
+  const [duration, setDuration] = useState(() => loadArcadeDurations()[gameId] ?? '');
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -810,6 +846,7 @@ export function ArcadeCoverEditorModal({
     setBusy(true);
     try {
       await saveArcadeCustomCover(gameId, image.trim() ? image.trim() : null);
+      saveArcadeDuration(gameId, duration);
       toast.success(image.trim() ? `Imagen personalizada guardada en «${meta.title}»` : 'Icono 3D original restaurado');
       onClose();
     } finally {
@@ -821,7 +858,7 @@ export function ArcadeCoverEditorModal({
     <Dialog
       open={open}
       onClose={onClose}
-      title={`Personalizar icono · ${meta.title}`}
+      title={`Portada y duración · ${meta.title}`}
       description="Arrastra o sube cualquier imagen o pega una URL (se verá entera en el recuadro, sin recortarla ni deformarla), o restaura el arte 3D integrado."
       className="max-w-md"
     >
@@ -882,12 +919,25 @@ export function ArcadeCoverEditorModal({
           />
         </div>
 
+        <label className="flex items-center gap-2 text-xs text-zinc-300">
+          <Clock className="size-4 shrink-0 text-zinc-500" />
+          <span className="shrink-0">Duración</span>
+          <input
+            className="field h-9 flex-1 text-xs"
+            placeholder={catalogDuration ? `${catalogDuration} (de su ficha)` : 'Por ejemplo: 20 min'}
+            value={duration}
+            maxLength={24}
+            onChange={(e) => setDuration(e.target.value)}
+            aria-label="Duración de la partida"
+          />
+        </label>
+
         <div className="grid grid-cols-2 gap-2 pt-1">
           <Button type="button" variant="outline" onClick={onClose}>
             Cancelar
           </Button>
           <Button type="submit" disabled={busy}>
-            Guardar icono
+            Guardar
           </Button>
         </div>
       </form>

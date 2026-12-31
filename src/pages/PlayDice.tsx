@@ -2,12 +2,14 @@ import { Flip7VengeanceGame } from '../components/arcade/Flip7VengeanceGame';
 import { JungoGame } from '../components/arcade/JungoGame';
 import { VirusGame } from '../components/arcade/VirusGame';
 import { GalaxyGame } from '../components/arcade/GalaxyGame';
-import { BookOpen, Gamepad2, Layers, Pencil, Play, Search, SlidersHorizontal, Sparkles, Trash2, X } from 'lucide-react';
+import { BookOpen, Clock, Gamepad2, Layers, Pencil, Play, Search, SlidersHorizontal, Sparkles, Trash2, Users, X } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { api } from '../lib/api';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { PageHeader } from '../components/AppShell';
-import { ArcadeCoverEditorModal, ArcadeGameHeroArt } from '../components/ArcadeVisuals3D';
+import { ArcadeCoverEditorModal, SalonGameCover } from '../components/ArcadeVisuals3D';
 import { SieteMediaArcadeGame, SkyjoArcadeGame } from '../components/arcade/ArcadeCardGames';
 import { Flip7Game } from '../components/arcade/Flip7Game';
 import { ArcadeGameSettingsDialog, ArcadeRulesSheet } from '../components/arcade/ArcadeRulesAndSettingsModal';
@@ -24,6 +26,7 @@ import {
   hydrateArcadeCoversFromDb,
   listAllActiveArcadeSessions,
   loadArcadeCustomCovers,
+  loadArcadeDurations,
   type ArcadeGameId,
   type SavedArcadeSessionSummary,
 } from '../lib/arcadeStore';
@@ -45,8 +48,27 @@ function matchesQuery(g: (typeof ARCADE_GAMES)[number], q: string) {
   return words.every((w) => hay.includes(w));
 }
 
+/**
+ * Juegos del Salón cuya ficha del catálogo es la del mismo juego (de ahí salen duración, editorial y portada).
+ * Los de dados comparten la ficha genérica «Dados» y Siete y Media no tiene ficha propia.
+ */
+const OWN_CATALOG = new Set<ArcadeGameId>(['flip7', 'skyjo', 'flip7v', 'jungo', 'virus', 'galaxy']);
+
 export default function PlayDicePage() {
   const [params, setParams] = useSearchParams();
+  // Ficha del catálogo de cada juego (duración, editorial, categoría, portada) y partidas jugadas en el Salón.
+  const catalog = useQuery({ queryKey: ['games'], queryFn: () => api.games.list() });
+  const matches = useQuery({ queryKey: ['matches'], queryFn: () => api.matches.list() });
+  const catalogById = new Map((catalog.data ?? []).map((x) => [x.id, x]));
+  /** Juegos del Salón que comparten ficha de catálogo (los de dados usan «Dados»). */
+  const sharedCatalog = (g: (typeof ARCADE_GAMES)[number]) => !OWN_CATALOG.has(g.id);
+  const catalogOf = (g: (typeof ARCADE_GAMES)[number]) => (sharedCatalog(g) ? null : (catalogById.get(g.catalogGameId) ?? null));
+  const [durations, setDurations] = useState(() => loadArcadeDurations());
+  /** Duración: la que pongas en el lápiz de la portada; si no, la de su ficha (solo si es ficha propia del juego). */
+  const durationOf = (g: (typeof ARCADE_GAMES)[number]) => durations[g.id] ?? catalogOf(g)?.duration_text ?? null;
+  const coverOf = (g: (typeof ARCADE_GAMES)[number]) => customCovers[g.id] ?? catalogOf(g)?.image_url ?? null;
+  const playsOf = (g: (typeof ARCADE_GAMES)[number]) =>
+    sharedCatalog(g) ? 0 : (matches.data ?? []).filter((m) => m.game_id === g.catalogGameId && m.match_origin === 'arcade' && m.status === 'finished').length;
   const urlGame = params.get('juego') as ArcadeGameId | null;
   const activeGameId: ArcadeGameId | null =
     urlGame && ARCADE_GAMES.some((g) => g.id === urlGame) ? urlGame : null;
@@ -86,6 +108,7 @@ export default function PlayDicePage() {
     void hydrateArcadeCoversFromDb();
     const refresh = () => {
       setCustomCovers(loadArcadeCustomCovers());
+      setDurations(loadArcadeDurations());
       setSavedSessions(listAllActiveArcadeSessions());
     };
     refresh();
@@ -289,51 +312,58 @@ export default function PlayDicePage() {
             return (
               <div
                 key={g.id}
-                className="group card relative flex flex-col justify-between overflow-hidden p-4 transition-all hover:border-line-strong"
+                className="group card relative flex flex-col justify-between overflow-hidden transition-all hover:border-line-strong"
                 style={{
                   background: `linear-gradient(145deg, ${alpha(g.color, 0.14)} 0%, var(--color-surface) 58%, ${alpha(g.secondaryColor, 0.08)} 100%)`,
                 }}
               >
-                <div className="flex items-start gap-3.5">
-                  <div className="relative shrink-0">
+                {/* Portada con su proporción natural (como las fichas de Fun Party) */}
+                <div className="relative w-full shrink-0">
+                  <button type="button" onClick={() => openGame(g.id)} className="block w-full transition-transform active:scale-[0.98]" aria-label={`Abrir ${g.title}`}>
+                    <SalonGameCover gameId={g.id} src={coverOf(g)} color={g.color} />
+                  </button>
+                  <span
+                    className="pointer-events-none absolute top-2 left-2 max-w-[70%] truncate rounded-lg px-2 py-0.5 text-[10px] font-bold tracking-wide text-white shadow-sm backdrop-blur-md"
+                    style={{ background: alpha(g.color, 0.82) }}
+                  >
+                    {catalogOf(g)?.category || g.badge}
+                  </span>
+                  {playsOf(g) > 0 && (
+                    <span className="pointer-events-none absolute right-2 bottom-2 rounded-md bg-black/70 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-zinc-200 backdrop-blur">
+                      {playsOf(g)} {playsOf(g) === 1 ? 'partida' : 'partidas'}
+                    </span>
+                  )}
+                  {!viewOnly && (
                     <button
                       type="button"
-                      onClick={() => openGame(g.id)}
-                      className="block transition-transform active:scale-95"
-                      aria-label={`Abrir ${g.title}`}
+                      title={`Cambiar imagen o icono de ${g.title}`}
+                      aria-label={`Editar icono de ${g.title}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setEditingCoverFor(g.id);
+                      }}
+                      className="absolute top-2 right-2 z-20 flex size-7 items-center justify-center rounded-full border border-white/25 bg-zinc-900/90 text-zinc-200 shadow-md transition-transform hover:scale-110 hover:bg-violet-600 hover:text-white"
                     >
-                      <ArcadeGameHeroArt gameId={g.id} customSrc={customImg} />
+                      <Pencil className="size-3.5" />
                     </button>
-                    {!viewOnly && (
-                      <button
-                        type="button"
-                        title={`Cambiar imagen o icono de ${g.title}`}
-                        aria-label={`Editar icono de ${g.title}`}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setEditingCoverFor(g.id);
-                        }}
-                        className="absolute -right-1.5 -bottom-1.5 z-20 flex size-7 items-center justify-center rounded-full border border-white/25 bg-zinc-900/90 text-zinc-200 shadow-md transition-transform hover:scale-110 hover:bg-violet-600 hover:text-white"
-                      >
-                        <Pencil className="size-3.5" />
-                      </button>
+                  )}
+                </div>
+
+                <div className="flex flex-1 flex-col justify-between px-4 pb-4">
+                <div>
+                  <h3 className="line-clamp-1 text-[17px] leading-tight font-black text-zinc-50">{g.title}</h3>
+                  {catalogOf(g)?.manufacturer && <p className="mt-0.5 truncate text-[11px] text-zinc-400">{catalogOf(g)?.manufacturer}</p>}
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-zinc-300">
+                    <span className="inline-flex items-center gap-1 rounded-md bg-surface-2 px-1.5 py-0.5">
+                      <Users className="size-3 text-zinc-400" /> {g.playersLabel}
+                    </span>
+                    {durationOf(g) && (
+                      <span className="inline-flex items-center gap-1 rounded-md bg-surface-2 px-1.5 py-0.5">
+                        <Clock className="size-3 text-zinc-400" /> {durationOf(g)}
+                      </span>
                     )}
                   </div>
-
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span
-                        className="rounded-md px-2 py-0.5 text-[10px] font-extrabold text-white"
-                        style={{ background: alpha(g.color, 0.85) }}
-                      >
-                        {g.badge}
-                      </span>
-                      <span className="text-[10px] font-semibold text-zinc-400">{g.playersLabel}</span>
-                    </div>
-
-                    <h3 className="mt-1.5 text-lg leading-tight font-black text-zinc-50">{g.title}</h3>
-                    <p className="mt-1 text-xs leading-relaxed text-zinc-300">{g.subtitle}</p>
-                  </div>
+                  <p className="mt-2 line-clamp-2 text-[11px] leading-snug text-zinc-400">{g.subtitle}</p>
                 </div>
 
                 <div className="mt-4 space-y-2">
@@ -378,6 +408,7 @@ export default function PlayDicePage() {
                     {savedHere.length > 1 ? `Jugar (${savedHere.length} empezadas)` : activeSaved ? `Continuar (${activeSaved.label.split('·')[0].trim()})` : 'Jugar ahora'}
                   </button>
                 </div>
+                </div>
               </div>
             );
           })}
@@ -389,6 +420,10 @@ export default function PlayDicePage() {
           open
           gameId={editingCoverFor}
           currentCustomSrc={customCovers[editingCoverFor] ?? null}
+          catalogDuration={(() => {
+            const g = ARCADE_GAMES.find((x) => x.id === editingCoverFor);
+            return g ? (catalogOf(g)?.duration_text ?? null) : null;
+          })()}
           onClose={() => setEditingCoverFor(null)}
         />
       )}
