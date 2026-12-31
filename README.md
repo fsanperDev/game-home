@@ -15,7 +15,7 @@ Web: <https://fsanperdev.github.io/game-home/> (se instala como app desde el nav
 
 | Dados | Cartas | Tablero |
 | --- | --- | --- |
-| Dados de Póker · Generala / Yahtzee · Farkle 5.000 · Martinetti | Flip 7 · Flip 7: With a Vengeance · Skyjo · Siete y Media · Jungo · Trio · Sushi Go! · Skull King · Friegas Tú · VIRUS! | Monopoly Super Mario Galaxy La Película (con el tablero importado) |
+| Dados de Póker · Generala / Yahtzee · Farkle 5.000 · Martinetti | Flip 7 · Flip 7: With a Vengeance · Skyjo · Siete y Media · Jungo · Trio · Sushi Go! · Skull King · Friegas Tú · UNO Attack! · UNO Show 'Em No Mercy · VIRUS! | Monopoly Super Mario Galaxy La Película (con el tablero importado) |
 
 ## Editar las piezas de un juego
 

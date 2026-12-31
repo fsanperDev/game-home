@@ -773,6 +773,20 @@ export function ArcadeGameHeroArt({ gameId, customSrc }: { gameId: ArcadeGameId;
           <div className="-ml-3 flex h-16 w-12 rotate-8 flex-col items-center justify-center rounded-xl border-2 border-white bg-gradient-to-b from-violet-500 to-violet-900 text-2xl shadow-xl">🦠</div>
         </div>
       );
+    case 'unoattack':
+      return (
+        <div className="relative flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border border-red-400/35 bg-gradient-to-br from-red-600/35 via-yellow-500/15 to-zinc-950 shadow-lg">
+          <div className="flex h-15 w-11 -rotate-12 items-center justify-center rounded-xl border-2 border-white/85 bg-red-600 font-black text-white shadow-md">2✋</div>
+          <div className="-ml-3 flex h-16 w-12 rotate-8 items-center justify-center rounded-xl border-2 border-white bg-black text-2xl shadow-xl">🎯</div>
+        </div>
+      );
+    case 'nomercy':
+      return (
+        <div className="relative flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border border-zinc-400/35 bg-gradient-to-br from-zinc-700/40 via-red-700/20 to-zinc-950 shadow-lg">
+          <div className="flex h-15 w-11 -rotate-12 items-center justify-center rounded-xl border-2 border-white/85 bg-blue-600 font-mono text-lg font-black text-white shadow-md">+6</div>
+          <div className="-ml-3 flex h-16 w-12 rotate-8 items-center justify-center rounded-xl border-2 border-white bg-black font-mono text-lg font-black text-red-500 shadow-xl">+10</div>
+        </div>
+      );
     case 'sushigo':
       return (
         <div className="relative flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border border-lime-400/35 bg-gradient-to-br from-lime-500/30 via-rose-500/15 to-zinc-950 shadow-lg">

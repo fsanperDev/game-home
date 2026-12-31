@@ -1,6 +1,6 @@
 import { api } from './api';
 import { isViewOnlyMode } from './editLock';
-import { FLIP7V_RULES, FRIEGAS_RULES, GALAXY_RULES, JUNGO_RULES, SKULLKING_RULES, SUSHIGO_RULES, TRIO_RULES, VIRUS_RULES } from '../games/rules';
+import { FLIP7V_RULES, FRIEGAS_RULES, NOMERCY_RULES, UNOATTACK_RULES, GALAXY_RULES, JUNGO_RULES, SKULLKING_RULES, SUSHIGO_RULES, TRIO_RULES, VIRUS_RULES } from '../games/rules';
 
 export type ArcadeGameId =
   | 'poker_dice'
@@ -16,6 +16,8 @@ export type ArcadeGameId =
   | 'sushigo'
   | 'skullking'
   | 'friegas'
+  | 'unoattack'
+  | 'nomercy'
   | 'virus'
   | 'galaxy';
 
@@ -327,6 +329,32 @@ export const ARCADE_GAMES: readonly ArcadeGameMeta[] = [
     defaultRules: FRIEGAS_RULES,
   },
   {
+    id: 'unoattack',
+    catalogGameId: 'uno-attack',
+    title: 'UNO Attack!',
+    subtitle: 'Juega como al UNO, pero si no tienes carta… ¡manotazo al lanzador! Nunca sabes cuántas saldrán.',
+    badge: 'Lanzador',
+    playersLabel: '2–10 Jug. / CPU',
+    color: '#DC2626',
+    secondaryColor: '#FACC15',
+    emoji: '🎯',
+    isCardGame: true,
+    defaultRules: UNOATTACK_RULES,
+  },
+  {
+    id: 'nomercy',
+    catalogGameId: 'uno-no-mercy',
+    title: "UNO Show 'Em No Mercy",
+    subtitle: 'UNO sin piedad: apila los Toma, cambia manos con el 7 y el 0… y con 25 cartas quedas fuera.',
+    badge: 'Sin piedad',
+    playersLabel: '2–6 Jug. / CPU',
+    color: '#111827',
+    secondaryColor: '#DC2626',
+    emoji: '💀',
+    isCardGame: true,
+    defaultRules: NOMERCY_RULES,
+  },
+  {
     id: 'virus',
     catalogGameId: 'virus',
     title: 'VIRUS!',
@@ -359,8 +387,15 @@ export const TRIO_COLORS: Record<number, string> = {
   7: '#bb9d56', 8: '#079fa2', 9: '#af255c', 10: '#e6af1d', 11: '#bccf31', 12: '#27a1d9',
 };
 
+const UNO_COLORS = [
+  ['red', 'rojo', '#dc2626'],
+  ['yellow', 'amarillo', '#eab308'],
+  ['green', 'verde', '#16a34a'],
+  ['blue', 'azul', '#2563eb'],
+] as const;
+
 /** Catálogo de cartas ÚNICAS personalizables por juego (sin duplicar copias idénticas del mazo). */
-export type ArcadeCardGameId = 'flip7' | 'skyjo' | 'siete_media' | 'flip7v' | 'jungo' | 'virus' | 'trio' | 'sushigo' | 'skullking' | 'friegas';
+export type ArcadeCardGameId = 'flip7' | 'skyjo' | 'siete_media' | 'flip7v' | 'jungo' | 'virus' | 'trio' | 'sushigo' | 'skullking' | 'friegas' | 'unoattack' | 'nomercy';
 
 const VIRUS_COLORS = [
   ['red', 'rojo', '#dc2626', '❤️'],
@@ -512,6 +547,38 @@ export const ARCADE_UNIQUE_CARDS: Record<ArcadeCardGameId, ArcadeUniqueCardSlot[
     { key: 'visitors', label: 'Tenemos visita', group: 'Especiales', defaultColor: '#db2777', badgeText: '🛎' },
     { key: 'party', label: 'Fiesta en casa', group: 'Especiales', defaultColor: '#f59e0b', badgeText: '🎉' },
   ],
+  unoattack: [
+    ...UNO_COLORS.flatMap(([c, name, color]) => [
+      ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => ({ key: `${c}-${n}`, label: `${n} ${name}`, group: `Cartas ${name}s`, defaultColor: color, badgeText: String(n) })),
+      { key: `${c}-reverse`, label: `Reversa ${name}`, group: `Cartas ${name}s`, defaultColor: color, badgeText: '⇄' },
+      { key: `${c}-skip`, label: `Salta ${name}`, group: `Cartas ${name}s`, defaultColor: color, badgeText: '⊘' },
+      { key: `${c}-discard`, label: `Tira un color ${name}`, group: `Cartas ${name}s`, defaultColor: color, badgeText: '⇊' },
+      { key: `${c}-hit2`, label: `Doble manotazo ${name}`, group: `Cartas ${name}s`, defaultColor: color, badgeText: '2✋' },
+    ]),
+    { key: 'wild', label: 'Comodín multicolor', group: 'Comodines', defaultColor: '#111827', badgeText: '🌈' },
+    { key: 'attack', label: 'Comodín de ataque', group: 'Comodines', defaultColor: '#111827', badgeText: '🎯' },
+    { key: 'custom', label: 'Comodín personalizable', group: 'Comodines', defaultColor: '#111827', badgeText: '✎' },
+    { key: 'hit4', label: 'Cuádruple manotazo', group: 'Comodines', defaultColor: '#111827', badgeText: '4✋' },
+  ],
+  nomercy: [
+    ...UNO_COLORS.flatMap(([c, name, color]) =>
+      (
+        [
+          ...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => [`n${n}`, String(n), String(n)]),
+          ['skip', 'Salta', '⊘'],
+          ['reverse', 'Reversa', '⇄'],
+          ['draw2', 'Toma 2', '+2'],
+          ['draw4', 'Toma 4', '+4'],
+          ['discard', 'Tira un color', '⇊'],
+          ['skipall', 'Salta a todos', '⟳'],
+        ] as const
+      ).map(([k, l, b]) => ({ key: `${c}-${k}`, label: `${l} ${name}`, group: `Cartas ${name}s`, defaultColor: color, badgeText: b })),
+    ),
+    { key: 'wrev4', label: 'Comodín reversa toma 4', group: 'Comodines', defaultColor: '#111827', badgeText: '⇄+4' },
+    { key: 'wdraw6', label: 'Comodín toma 6', group: 'Comodines', defaultColor: '#111827', badgeText: '+6' },
+    { key: 'wdraw10', label: 'Comodín toma 10', group: 'Comodines', defaultColor: '#111827', badgeText: '+10' },
+    { key: 'wroulette', label: 'Comodín ruleta de color', group: 'Comodines', defaultColor: '#111827', badgeText: '🎡' },
+  ],
   jungo: [
     ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({
       key: `num-${n}`,
@@ -580,6 +647,8 @@ export const DEFAULT_ARCADE_CONFIGS: Record<ArcadeGameId, ArcadeGameConfig> = {
   sushigo: {},
   skullking: {},
   friegas: {},
+  unoattack: {},
+  nomercy: {},
   virus: {},
   galaxy: {},
 };

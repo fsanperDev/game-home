@@ -2598,5 +2598,111 @@
     "rules": [
       "Ver «Cómo se juega» en el Salón de Game Home."
     ]
+  },
+  {
+    "name": "UNO Attack!",
+    "emoji": "🎯",
+    "color": "#DC2626",
+    "category": "Clásico",
+    "description": "UNO con lanzador de cartas: si no tienes carta, ¡manotazo al lanzador! Primero a 500.",
+    "rules": [
+      "Juega una carta del mismo color, número o símbolo; si no puedes, dale un manotazo al lanzador.",
+      "Si salen cartas, a tu mano. Gana la mano quien se queda sin cartas."
+    ],
+    "mode": "points",
+    "win_condition": "high",
+    "end_type": "target",
+    "target_score": 500,
+    "target_by_players": {},
+    "rounds_count": null,
+    "start_scores": {},
+    "start_score_default": 0,
+    "entry_mode": "free",
+    "entry_label": "puntos",
+    "default_entry": null,
+    "alert_margin": 100,
+    "min_players": 2,
+    "max_players": 10,
+    "aliases": [
+      "uno attack!"
+    ],
+    "manufacturer": "Mattel",
+    "objective": "Quedarte sin cartas el primero en cada mano y llegar a 500 puntos.",
+    "setup": [
+      "Reparte 7 cartas a cada jugador.",
+      "Empieza el jugador a la izquierda del repartidor."
+    ],
+    "scoring_notes": [
+      "El ganador de la mano suma las cartas de los rivales: números su valor; Reversa, Salta y Doble manotazo 20; Tira un color 30; Cuádruple manotazo 40; comodines 50."
+    ],
+    "rules_url": "",
+    "image_url": null,
+    "images": [],
+    "bgg_id": null,
+    "teams": false,
+    "id": "uno-attack",
+    "is_custom": false,
+    "sort_order": 30,
+    "hidden": false,
+    "duration_text": "20 min",
+    "similar_games": [],
+    "rules_pdf_url": "",
+    "rules_pdf_text": "",
+    "local_pdf_name": null,
+    "special_cards": [],
+    "special_cards_shape": "rect"
+  },
+  {
+    "name": "UNO Show 'Em No Mercy",
+    "emoji": "💀",
+    "color": "#111827",
+    "category": "Clásico",
+    "description": "UNO sin piedad: se apilan los Toma, 7 y 0 cambian manos y con 25 cartas quedas fuera.",
+    "rules": [
+      "Se apilan las cartas para tomar de igual o mayor valor.",
+      "Con 25 cartas o más quedas fuera (Piedad)."
+    ],
+    "mode": "points",
+    "win_condition": "high",
+    "end_type": "target",
+    "target_score": 1000,
+    "target_by_players": {},
+    "rounds_count": null,
+    "start_scores": {},
+    "start_score_default": 0,
+    "entry_mode": "free",
+    "entry_label": "puntos",
+    "default_entry": null,
+    "alert_margin": 100,
+    "min_players": 2,
+    "max_players": 6,
+    "aliases": [
+      "uno show 'em no mercy"
+    ],
+    "manufacturer": "Mattel",
+    "objective": "Quedarte sin cartas o dejar fuera a todos los demás.",
+    "setup": [
+      "Reparte 7 cartas a cada jugador.",
+      "Empieza el jugador a la izquierda del repartidor."
+    ],
+    "scoring_notes": [
+      "Opcional: el ganador suma las cartas de los rivales (número su valor, acción 20, comodín 50) y 250 por cada eliminado. Gana quien llega a 1000."
+    ],
+    "rules_url": "",
+    "image_url": null,
+    "images": [],
+    "bgg_id": null,
+    "teams": false,
+    "id": "uno-no-mercy",
+    "is_custom": false,
+    "sort_order": 31,
+    "hidden": false,
+    "duration_text": "20 min",
+    "similar_games": [],
+    "rules_pdf_url": "",
+    "rules_pdf_text": "",
+    "local_pdf_name": null,
+    "special_cards": [],
+    "special_cards_shape": "rect"
   }
 ]

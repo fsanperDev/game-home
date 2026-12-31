@@ -183,3 +183,43 @@ export const FRIEGAS_RULES: ArcadeRulesSpec = {
     'Gana quien menos puntos tenga. Empate: la suma más baja de su última pila; si sigue el empate, se comparte la victoria.',
   ],
 };
+
+export const UNOATTACK_RULES: ArcadeRulesSpec = {
+  objective: 'Ser el primero en llegar a 500 puntos. Quien se queda sin cartas suma las cartas que les quedan a los demás.',
+  setup: [
+    '112 cartas: del 1 al 9 dos veces en cada color, 8 Doble manotazo, 4 Reversa, 8 Salta, 8 Tira un color, 4 comodines multicolor, 4 comodines de ataque, 3 personalizables (antes de empezar decidís cuántas usar) y 1 Cuádruple manotazo.',
+    'Reparte quien saque el número más alto. 7 cartas a cada uno; una carta empieza la pila para tirar y el resto va al lanzador. Empieza quien está a la izquierda del repartidor.',
+  ],
+  howToPlay: [
+    'Haz coincidir la carta de la pila por número, color o símbolo, o baja un comodín (se pueden bajar siempre).',
+    'Si no tienes carta, dale un manotazo al lanzador: si no sale nada, pasa el turno; si salen cartas, van a tu mano. También puedes pasar aunque tengas carta: das un manotazo y se acaba tu turno.',
+    'Reversa: cambia el sentido. Salta: el siguiente pierde el turno. Tira un color: bajas todas las cartas de ese color, con la Tira un color encima. Doble manotazo: el siguiente pulsa 2 veces y pierde el turno. Cuádruple manotazo: el siguiente pulsa 4 veces y pierde el turno; además eliges color.',
+    'Comodín de ataque: eliges color y a un jugador, que pulsa 2 veces; luego sigue el siguiente a ti. Comodín personalizable: es un comodín (eliges color); la regla de la casa la aplicáis vosotros.',
+    'Cuando te quede una carta, di «UNO». Si te pillan sin decirlo, pulsas 2 veces.',
+    '2 jugadores: la Reversa es como Salta; con Salta o Reversa vuelves a jugar; tras un Doble manotazo vuelve tu turno.',
+    'El lanzador no siempre dispara. En la app se simula: en Opciones decides con qué probabilidad dispara y cuántas cartas puede sacar como mucho.',
+  ],
+  scoring: [
+    'Números: su valor. Reversa, Salta y Doble manotazo: 20. Tira un color: 30. Cuádruple manotazo: 40. Comodines: 50.',
+  ],
+};
+
+export const NOMERCY_RULES: ArcadeRulesSpec = {
+  objective: 'Ser el primero en quedarte sin cartas, o dejar fuera a todos los demás.',
+  setup: [
+    '168 cartas (las instrucciones no dicen cuántas hay de cada una: indícalo según tu caja). De 2 a 6 jugadores, 7 cartas cada uno.',
+    'El resto es la pila para tomar. Se voltea la primera carta; si es de acción, se voltea la siguiente. Empieza quien está a la izquierda del repartidor.',
+  ],
+  howToPlay: [
+    'Juega una carta que coincida en color, número o símbolo. Si no tienes, roba hasta sacar una que puedas jugar y juégala.',
+    'Apilar: ante una carta para tomar (+2, +4, +6, +10) puedes jugar otra de igual o mayor valor; se suma y pasa al siguiente. Quien no pueda, se lleva todas y pierde el turno.',
+    'Piedad: con 25 cartas o más quedas fuera; tu mano se aparta hasta que se vuelve a barajar.',
+    '7: intercambias tu mano con quien elijas. 0: todos pasan su mano al siguiente en el sentido del juego.',
+    'Toma 2 y Toma 4: el siguiente toma y pierde el turno. Salta: el siguiente pierde el turno. Reversa: cambia el sentido (con 2 jugadores vuelves a jugar). Tira un color: bajas todas las de ese color. Salta a todos: vuelves a jugar.',
+    'Comodín reversa toma 4: invierte el sentido y el siguiente toma 4 (con 2 jugadores te las llevas tú, salvo que apiles). Comodín toma 6 y toma 10. Comodín ruleta de color: el siguiente elige un color y voltea cartas hasta sacar una de ese color (los comodines no cuentan); se lleva todas y pierde el turno.',
+    'Con una carta, di «UNO». Si te pillan sin decirlo, tomas 2.',
+  ],
+  scoring: [
+    'Opcional: el ganador de la mano suma las cartas de los rivales (números su valor, acción de color 20, comodín 50) y 250 por cada jugador eliminado. Gana quien llega a 1000.',
+  ],
+};

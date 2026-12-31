@@ -91,7 +91,7 @@ export interface PieceSlot {
   value?: number;
 }
 
-export const CARD_GAMES = ['flip7', 'skyjo', 'siete_media', 'flip7v', 'jungo', 'virus', 'trio', 'sushigo', 'skullking', 'friegas'] as const;
+export const CARD_GAMES = ['flip7', 'skyjo', 'siete_media', 'flip7v', 'jungo', 'virus', 'trio', 'sushigo', 'skullking', 'friegas', 'unoattack', 'nomercy'] as const;
 export const DICE_GAMES = ['poker_dice', 'yahtzee', 'farkle', 'martinetti'] as const;
 export const isCardGame = (id: ArcadeGameId) => (CARD_GAMES as readonly string[]).includes(id);
 export const isDiceGame = (id: ArcadeGameId) => (DICE_GAMES as readonly string[]).includes(id);
@@ -125,6 +125,8 @@ export function cardSlots(id: ArcadeGameId): PieceSlot[] {
     if (id === 'siete_media') Object.assign(slot, { count: 1, countMax: 4, value: sieteDefaultValue(s.key) });
     // Friegas Tú: el reglamento no dice cuántos cacharros hay de cada número; lo indica quien juega (54 en total).
     if (id === 'friegas' && s.key.startsWith('dish-')) Object.assign(slot, { count: 0, countMax: 54 });
+    // UNO Show 'Em No Mercy: las instrucciones solo dicen «168 cartas»; quien juega indica cuántas hay de cada una.
+    if (id === 'nomercy') Object.assign(slot, { count: 0, countMax: 40 });
     return slot;
   });
 }
@@ -187,6 +189,8 @@ export const DEFAULT_CARD_SHAPE: Record<(typeof CARD_GAMES)[number], CardShape> 
   sushigo: { width: 52, height: 76, radius: 8, border: 2, borderColor: '#ffffffd9' },
   skullking: { width: 50, height: 74, radius: 8, border: 2, borderColor: '#ffffffd9' },
   friegas: { width: 56, height: 56, radius: 8, border: 2, borderColor: '#ffffffd9' },
+  unoattack: { width: 50, height: 76, radius: 8, border: 2, borderColor: '#ffffffd9' },
+  nomercy: { width: 50, height: 76, radius: 8, border: 2, borderColor: '#ffffffd9' },
 };
 
 export const CARD_PRESETS: { id: string; label: string; ratio: [number, number] }[] = [
@@ -325,6 +329,13 @@ export const FIXED_DECKS: Partial<Record<ArcadeGameId, Record<string, number>>> 
     'treat-contagion': 2, 'treat-thief': 3, 'treat-transplant': 3, 'treat-glove': 1, 'treat-error': 1,
   },
   trio: Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`num-${i + 1}`, 3])),
+  unoattack: {
+    ...Object.fromEntries(['red', 'yellow', 'green', 'blue'].flatMap((c) => [
+      ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => [`${c}-${n}`, 2]),
+      [`${c}-reverse`, 1], [`${c}-skip`, 2], [`${c}-discard`, 2], [`${c}-hit2`, 2],
+    ])),
+    wild: 4, attack: 4, custom: 3, hit4: 1,
+  },
   skullking: {
     ...Object.fromEntries(['green', 'yellow', 'purple', 'black'].flatMap((c) => Array.from({ length: 14 }, (_, i) => [`${c}-${i + 1}`, 1]))),
     ...Object.fromEntries([0, 1, 2, 3, 4].map((i) => [`pirate-${i}`, 1])),
@@ -359,6 +370,8 @@ export function deckProblems(id: ArcadeGameId, kit: GameKit): string | null {
     if (dishes !== 54)
       return `Friegas Tú lleva 54 cartas de cacharro, pero el reglamento no dice cuántas hay de cada número. Indica en cada cacharro cuántas copias tiene tu caja (ahora suman ${dishes}).`;
   }
+  if (id === 'nomercy' && total !== 168)
+    return `UNO Show 'Em No Mercy lleva 168 cartas, pero las instrucciones no dicen cuántas hay de cada una. Indica las copias de cada carta según tu caja (ahora suman ${total}).`;
   if (id === 'siete_media' && total < 12) return `Siete y Media necesita al menos 12 cartas (ahora hay ${total}).`;
   return null;
 }
