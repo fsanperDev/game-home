@@ -1,4 +1,5 @@
 import { Bot, Flame, Hand, Heart, Layers, Lock, Skull, Target } from 'lucide-react';
+import { cpuDelay } from '../../lib/cpuSpeed';
 import { motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -41,6 +42,7 @@ import {
   ArcadeMatchSetupCard,
   ArcadeTopBar,
   ArcadeVictoryBanner,
+  LastMoves,
   playSoftDiceOrCardSound,
   recordArcadeResultInStats,
   type ArcadeSeat,
@@ -139,7 +141,7 @@ export function Flip7Game({ customCover, onBackToLobby }: { customCover?: string
       const m = cpuMove(game);
       if (m.t === 'hit' || m.t === 'target') playSoftDiceOrCardSound(soundOn, 'card');
       setGame((g) => (g ? applyCpu(g, cpuMove(g), names) : g));
-    }, 850);
+    }, cpuDelay(850));
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, game, names, soundOn]);
@@ -241,6 +243,8 @@ export function Flip7Game({ customCover, onBackToLobby }: { customCover?: string
           setPhase('setup');
         }}
       />
+
+      {phase === 'playing' && game && <LastMoves log={game.log} />}
 
       {phase === 'finished' && (
         <ArcadeVictoryBanner

@@ -1,4 +1,5 @@
 import { ArrowRight, Bot, Check, Dices, Flame, Lock, Sparkles, Trophy } from 'lucide-react';
+import { cpuDelay } from '../../lib/cpuSpeed';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
@@ -585,7 +586,7 @@ export function PokerDiceGame({
         );
         setPendingResolution({ face: pick.face, totalCount: pick.totalCount });
       }
-    }, 820);
+    }, cpuDelay(820));
 
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps

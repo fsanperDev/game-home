@@ -85,7 +85,7 @@ export interface TState {
   trios: Record<string, number[]>;
   phase: 'swap' | 'play' | 'turnEnd' | 'over';
   /** Qué pasó al acabar el turno (para enseñar las cartas antes de devolverlas). */
-  lastTurn: { pid: string; result: 'mismatch' | 'trio'; cards: TCard[] } | null;
+  lastTurn: { pid: string; result: 'mismatch' | 'trio'; cards: TCard[]; from?: string[] } | null;
   swap: TSwap | null;
   winner: string | null;
   winReason: string | null;
@@ -217,6 +217,11 @@ function forgetHand(s: TState, pid: string) {
 }
 
 /** Revela una carta. Devuelve el estado nuevo (el turno puede acabar). */
+function originOf(s: TState, r: TRevealed, pid: string, names?: Record<string, string>): string {
+  if (r.from.t === 'middle') return `Centro, carta ${r.from.idx + 1}`;
+  return `${r.from.pid === pid ? 'Su mano' : `Mano de ${nm(r.from.pid, names)}`} · ${r.from.side === 'low' ? 'la más baja' : 'la más alta'}`;
+}
+
 export function reveal(state: TState, src: TSource, names?: Record<string, string>): TState {
   if (!canReveal(state, src)) return state;
   const s = clone(state);
@@ -242,12 +247,13 @@ export function reveal(state: TState, src: TSource, names?: Record<string, strin
   if (prev !== null && prev !== card.n) {
     // No coincide: todas vuelven a su sitio y se acaba el turno.
     const cards = s.revealed.map((r) => r.card);
+    const from = s.revealed.map((r) => originOf(s, r, pid, names));
     for (const r of s.revealed) {
       if (r.from.t === 'middle') s.middle[r.from.idx] = r.card;
       else s.hands[r.from.pid] = sortHand([...s.hands[r.from.pid], r.card]);
     }
     s.revealed = [];
-    s.lastTurn = { pid, result: 'mismatch', cards };
+    s.lastTurn = { pid, result: 'mismatch', cards, from };
     s.phase = 'turnEnd';
     log(s, `No coincide: las cartas vuelven a su sitio.`);
     return s;
@@ -256,12 +262,13 @@ export function reveal(state: TState, src: TSource, names?: Record<string, strin
     // ¡Trío!
     const n = card.n;
     const cards = s.revealed.map((r) => r.card);
+    const from = s.revealed.map((r) => originOf(s, r, pid, names));
     for (const r of s.revealed) if (r.from.t === 'hand') forgetHand(s, r.from.pid);
     for (const m of Object.values(s.memory)) for (const r of s.revealed) if (r.from.t === 'middle') delete m.middle[r.from.idx];
     s.revealed = [];
     const owner = ownerOf(s, pid);
     s.trios[owner] = [...(s.trios[owner] ?? []), n];
-    s.lastTurn = { pid, result: 'trio', cards };
+    s.lastTurn = { pid, result: 'trio', cards, from };
     log(s, `🎉 ${nm(pid, names)} consigue el trío del ${n}.`);
     const why = winningReason(s.trios[owner], s.mode);
     if (why) {

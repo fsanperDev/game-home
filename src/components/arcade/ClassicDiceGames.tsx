@@ -1,4 +1,5 @@
 import { Bot, Check, Dices, Flame } from 'lucide-react';
+import { cpuDelay } from '../../lib/cpuSpeed';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { ARCADE_STORE_EVENT, clearArcadeSession, loadArcadeGameConfig, loadArcadeSession, saveArcadeSession } from '../../lib/arcadeStore';
@@ -297,7 +298,7 @@ export function YahtzeeGame({
       }
       setCpuMsg(`${curSeat.name} anota en ${YAHTZEE_CATS.find((c) => c.key === bestCat)?.name}`);
       void pickCategory(bestCat);
-    }, 680);
+    }, cpuDelay(680));
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, curSeat?.id, rollsUsed, rolling, dice]);
@@ -745,7 +746,7 @@ export function FarkleGame({
         setCpuMsg(`${curSeat.name} arriesga y vuelve a tirar…`);
         rollActiveDice(true);
       }
-    }, 760);
+    }, cpuDelay(760));
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, curSeat?.id, rolledOnce, rolling, farkled, dice, turnPoints]);
@@ -1089,7 +1090,7 @@ export function MartinettiGame({
   useEffect(() => {
     if (phase !== 'playing' || !curSeat?.isCpu || rolling) return;
     if (lastGainSteps === 0) return; // esperando cambio de turno
-    const t = setTimeout(() => handleRoll(), 850);
+    const t = setTimeout(() => handleRoll(), cpuDelay(850));
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, curSeat?.id, rolling, progressIdx, lastGainSteps]);

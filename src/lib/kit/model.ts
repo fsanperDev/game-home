@@ -278,8 +278,9 @@ export function cleanKit(id: ArcadeGameId, raw: unknown): GameKit {
     v: 1,
     cards: {
       shape: {
-        width: Math.round(clamp(sh.width, 30, 240, d.cards.shape.width)),
-        height: Math.round(clamp(sh.height, 30, 320, d.cards.shape.height)),
+        // Tamaño fijo de cada juego: las imágenes se adaptan a él (no al revés).
+        width: d.cards.shape.width,
+        height: d.cards.shape.height,
         radius: Math.round(clamp(sh.radius, 0, 60, d.cards.shape.radius)),
         border: Math.round(clamp(sh.border, 0, 8, d.cards.shape.border)),
         borderColor: color(sh.borderColor, d.cards.shape.borderColor),

@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 import { clearArcadeSession, loadArcadeSession, saveArcadeSession, TRIO_COLORS } from '../../lib/arcadeStore';
 import { haptic, playVictorySound } from '../../lib/sound';
+import { cpuDelay } from '../../lib/cpuSpeed';
 import { cn } from '../../lib/utils';
 import {
   CONNECTIONS,
@@ -154,13 +155,13 @@ export function TrioGame({ customCover, onBackToLobby }: { customCover?: string 
     if (game.phase === 'swap') {
       const cpuPending = swapPending(game).filter((p) => seatOf(p)?.isCpu);
       if (!cpuPending.length) return;
-      const t = setTimeout(() => setGame((g) => (g ? cpuPending.reduce((acc, p) => chooseSwap(acc, p, cpuSwapPick(acc, p), names), g) : g)), 500);
+      const t = setTimeout(() => setGame((g) => (g ? cpuPending.reduce((acc, p) => chooseSwap(acc, p, cpuSwapPick(acc, p), names), g) : g)), cpuDelay(500));
       return () => clearTimeout(t);
     }
     if (game.phase === 'turnEnd') {
       // Si el turno era de la CPU, las cartas se quedan a la vista un momento y sigue sola.
       if (!seatOf(currentPlayer(game))?.isCpu) return;
-      const t = setTimeout(() => setGame((g) => (g ? nextTurn(g, forget(g)) : g)), 2200);
+      const t = setTimeout(() => setGame((g) => (g ? nextTurn(g, forget(g)) : g)), cpuDelay(3200));
       return () => clearTimeout(t);
     }
     if (game.phase !== 'play' || !seatOf(currentPlayer(game))?.isCpu) return;
@@ -169,7 +170,7 @@ export function TrioGame({ customCover, onBackToLobby }: { customCover?: string 
       if (!src) return;
       playSoftDiceOrCardSound(soundOn, 'card');
       setGame((g) => (g ? reveal(g, src, names) : g));
-    }, 900);
+    }, cpuDelay(900));
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, game, names, soundOn]);
@@ -324,7 +325,14 @@ export function TrioGame({ customCover, onBackToLobby }: { customCover?: string 
     setGame((g) => (g ? reveal(g, src, names) : g));
   };
   const last = game.lastTurn;
-  const showCards = game.phase === 'turnEnd' && last ? last.cards : game.revealed.map((r) => r.card);
+  const shown: { card: TCard; from: string }[] =
+    game.phase === 'turnEnd' && last
+      ? last.cards.map((card, i) => ({ card, from: last.from?.[i] ?? '' }))
+      : game.revealed.map((r) => ({ card: r.card, from: originText(r.from) }));
+  function originText(f: TState['revealed'][number]['from']) {
+    if (f.t === 'middle') return `Centro, carta ${f.idx + 1}`;
+    return `${f.pid === currentPlayer(game!) ? 'Su mano' : `Mano de ${seatOf(f.pid)?.name ?? ''}`} · ${f.side === 'low' ? 'la más baja' : 'la más alta'}`;
+  }
 
   return (
     <div className="space-y-4">
@@ -390,14 +398,35 @@ export function TrioGame({ customCover, onBackToLobby }: { customCover?: string 
               </p>
             </div>
           )}
-          {showCards.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs text-zinc-400">{game.phase === 'turnEnd' ? 'Cartas del turno:' : 'Boca arriba:'}</span>
-              {showCards.map((c) => (
-                <motion.div key={c.uid} initial={{ rotateY: 90, scale: 0.8 }} animate={{ rotateY: 0, scale: 1 }} transition={{ duration: 0.25 }}>
-                  <TCardView c={c} />
-                </motion.div>
-              ))}
+          {shown.length > 0 && (
+            <div className="space-y-1.5">
+              <span className="text-xs text-zinc-400">{game.phase === 'turnEnd' ? `Cartas que ha levantado ${seatOf(last!.pid).name}:` : `Cartas que lleva ${turnSeat?.name ?? ''}:`}</span>
+              <div className="flex flex-wrap items-start gap-3">
+                {shown.map(({ card, from }, i) => (
+                  <motion.div
+                    key={card.uid}
+                    initial={{ rotateY: 90, scale: 0.7 }}
+                    animate={{ rotateY: 0, scale: 1 }}
+                    transition={{ duration: 0.35 }}
+                    className="flex w-[88px] flex-col items-center gap-1 text-center"
+                  >
+                    <TCardView c={card} scale={1.5} />
+                    <span className="text-[10px] leading-tight text-zinc-300">
+                      {i + 1}.ª · {from}
+                    </span>
+                  </motion.div>
+                ))}
+              </div>
+              {game.phase === 'turnEnd' && last && seatOf(last.pid).isCpu && (
+                <div className="flex items-center gap-2">
+                  <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/10">
+                    <motion.div key={`${game.turn}-${last.cards.length}`} className="h-full bg-cyan-400/70" initial={{ width: '0%' }} animate={{ width: '100%' }} transition={{ duration: cpuDelay(3200) / 1000, ease: 'linear' }} />
+                  </div>
+                  <Button size="sm" variant="secondary" onClick={() => setGame((g) => (g ? nextTurn(g, forget(g)) : g))}>
+                    Seguir
+                  </Button>
+                </div>
+              )}
             </div>
           )}
         </div>

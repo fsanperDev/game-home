@@ -1,4 +1,5 @@
 import { Bot, Check, Hand, Layers, Shield, Sparkles } from 'lucide-react';
+import { cpuDelay } from '../../lib/cpuSpeed';
 import { motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
@@ -342,7 +343,7 @@ export function SkyjoArcadeGame({
         const nextG = g.map((c, i) => (i === targetIdx ? { val: cardToPlay, faceUp: true, removed: false } : c));
         void finishTurnWithGrid(curSeat.id, nextG, g[targetIdx].val, nextD);
       }
-    }, 850);
+    }, cpuDelay(850));
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, curSeat?.id, turnIdx]);
@@ -810,7 +811,7 @@ export function SieteMediaArcadeGame({
       const sum = sumHand(h);
       if (sum < 5.5 || (sum === 5.5 && Math.random() < 0.45)) hitCard();
       else standHand();
-    }, 750);
+    }, cpuDelay(750));
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, curSeat?.id, turnIdx, hands]);

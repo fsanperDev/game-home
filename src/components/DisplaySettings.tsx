@@ -1,4 +1,5 @@
 import { Monitor, Moon, Smartphone, Tablet, Vibrate, Volume2 } from 'lucide-react';
+import { CPU_SPEED_LABELS, useCpuSpeed, type CpuSpeed } from '../lib/cpuSpeed';
 import { toast } from 'sonner';
 import {
   applyLayoutModeOrientation,
@@ -34,9 +35,27 @@ const MODES: { id: LayoutMode; label: string; desc: string; icon: typeof Smartph
 
 export function DisplaySettings() {
   const prefs = useDisplayPrefs();
+  const [cpuSpeed, setCpuSpeed] = useCpuSpeed();
 
   return (
     <div className="space-y-4">
+      <div className="card space-y-3 p-4">
+        <p className="font-bold">Velocidad de los rivales CPU</p>
+        <p className="text-xs text-zinc-400">Cuánto esperan los rivales CPU entre jugada y jugada, para que dé tiempo a ver qué cartas levantan o juegan.</p>
+        <div className="grid gap-2 sm:grid-cols-3">
+          {(Object.keys(CPU_SPEED_LABELS) as CpuSpeed[]).map((v) => (
+            <button
+              key={v}
+              type="button"
+              aria-pressed={cpuSpeed === v}
+              onClick={() => setCpuSpeed(v)}
+              className={`rounded-xl border p-3 text-left text-xs ${cpuSpeed === v ? 'border-violet-400 bg-violet-500/15 text-zinc-50' : 'border-line bg-surface-2/40 text-zinc-300'}`}
+            >
+              {CPU_SPEED_LABELS[v]}
+            </button>
+          ))}
+        </div>
+      </div>
       <div className="card space-y-3 p-4">
         <p className="font-bold">Formato de pantalla (Móvil · Tablet · TV)</p>
         <p className="text-xs text-zinc-400">

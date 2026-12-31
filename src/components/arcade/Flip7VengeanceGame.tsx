@@ -1,4 +1,5 @@
 import { Bot, Flame, Hand, Layers, Skull } from 'lucide-react';
+import { cpuDelay } from '../../lib/cpuSpeed';
 import { motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -39,6 +40,7 @@ import {
   ArcadeMatchSetupCard,
   ArcadeTopBar,
   ArcadeVictoryBanner,
+  LastMoves,
   playSoftDiceOrCardSound,
   recordArcadeResultInStats,
   type ArcadeSeat,
@@ -135,7 +137,7 @@ export function Flip7VengeanceGame({ customCover, onBackToLobby }: { customCover
     const p = game.pending;
     if (p) {
       if (!seatOf(p.chooser)?.isCpu) return;
-      const t = setTimeout(() => setGame((g) => (g ? cpuDecide(g, names) : g)), 900);
+      const t = setTimeout(() => setGame((g) => (g ? cpuDecide(g, names) : g)), cpuDelay(900));
       return () => clearTimeout(t);
     }
     if (!isIdle(game)) return;
@@ -145,7 +147,7 @@ export function Flip7VengeanceGame({ customCover, onBackToLobby }: { customCover
       const wants = cpuWantsHit(game, pid);
       if (wants) playSoftDiceOrCardSound(soundOn, 'card');
       setGame((g) => (g ? (wants ? hit(g, names) : stay(g, names)) : g));
-    }, 850);
+    }, cpuDelay(850));
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, game, names, soundOn]);
@@ -265,6 +267,8 @@ export function Flip7VengeanceGame({ customCover, onBackToLobby }: { customCover
           setPhase('setup');
         }}
       />
+
+      {phase === 'playing' && game && <LastMoves log={game.log} />}
 
       {phase === 'finished' && (
         <ArcadeVictoryBanner

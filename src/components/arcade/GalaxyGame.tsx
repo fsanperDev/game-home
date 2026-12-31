@@ -1,4 +1,5 @@
 import { Bot, Crown, FileUp, Handshake, Star } from 'lucide-react';
+import { cpuDelay } from '../../lib/cpuSpeed';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { clearArcadeSession, loadArcadeSession, saveArcadeSession } from '../../lib/arcadeStore';
@@ -51,6 +52,7 @@ import {
   ArcadeMatchSetupCard,
   ArcadeTopBar,
   ArcadeVictoryBanner,
+  LastMoves,
   playSoftDiceOrCardSound,
   recordArcadeResultInStats,
   type ArcadeSeat,
@@ -335,7 +337,7 @@ export function GalaxyGame({ customCover, onBackToLobby }: { customCover?: strin
     const t = setTimeout(() => {
       playSoftDiceOrCardSound(soundOn, 'dice');
       setGame(next);
-    }, 650);
+    }, cpuDelay(650));
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, game, names, soundOn]);
@@ -463,6 +465,8 @@ export function GalaxyGame({ customCover, onBackToLobby }: { customCover?: strin
           setPhase('setup');
         }}
       />
+
+      {phase === 'playing' && game && <LastMoves log={game.log} />}
 
       {phase === 'finished' && (
         <ArcadeVictoryBanner

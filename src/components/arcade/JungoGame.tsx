@@ -1,4 +1,5 @@
 import { Bot, Eye, Layers, Trophy } from 'lucide-react';
+import { cpuDelay } from '../../lib/cpuSpeed';
 import { motion } from 'motion/react';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import {
@@ -36,6 +37,7 @@ import {
   ArcadeMatchSetupCard,
   ArcadeTopBar,
   ArcadeVictoryBanner,
+  LastMoves,
   playSoftDiceOrCardSound,
   recordArcadeResultInStats,
   type ArcadeSeat,
@@ -173,7 +175,7 @@ export function JungoGame({ customCover, onBackToLobby }: { customCover?: string
     const t = setTimeout(() => {
       playSoftDiceOrCardSound(soundOn, 'card');
       setGame((g) => (g ? cpuStep(g, names) : g));
-    }, 850);
+    }, cpuDelay(850));
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, game, actor, names, soundOn]);
@@ -300,6 +302,8 @@ export function JungoGame({ customCover, onBackToLobby }: { customCover?: string
           setPhase('setup');
         }}
       />
+
+      {phase === 'playing' && game && <LastMoves log={game.log} />}
 
       {phase === 'finished' && (
         <ArcadeVictoryBanner

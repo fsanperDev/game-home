@@ -3,9 +3,8 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { ARCADE_GAMES, type ArcadeGameId } from '../../lib/arcadeStore';
 import { useViewOnlyMode } from '../../lib/editLock';
-import { dataUrlKb, imageRatio, prepareImage, rotateImage } from '../../lib/kit/image';
+import { dataUrlKb, prepareImage, rotateImage } from '../../lib/kit/image';
 import {
-  CARD_PRESETS,
   cardSlots,
   deckProblems,
   deckSize,
@@ -417,7 +416,7 @@ export function KitEditor({ gameId, onClose }: { gameId: ArcadeGameId; onClose: 
 }
 
 /** Encuadre inicial: la imagen se ve entera (salvo el tapete, que cubre la mesa). */
-const defaultFit = (key: DropKey): ArtFit => (key === 'table' ? 'cover' : 'contain');
+const defaultFit = (key: DropKey): ArtFit => (key === 'table' ? 'cover' : key === 'back' || key.startsWith('card:') ? 'fill' : 'contain');
 
 type SlotProps = (key: DropKey) => Record<string, unknown>;
 type SlotClass = (key: DropKey) => string;
@@ -514,7 +513,9 @@ function CardsTab({
 
   return (
     <div className="space-y-4">
-      <CardShapePanel kit={kit} update={update} readOnly={readOnly} />
+      <p className="rounded-xl bg-violet-500/10 px-3 py-2 text-xs text-violet-100">
+        Tamaño fijo de las cartas de este juego: <b className="font-mono">{kit.cards.shape.width} × {kit.cards.shape.height}</b>. Las imágenes que subas se adaptan solas a ese tamaño.
+      </p>
 
       <p className={cn('rounded-xl px-3 py-2 text-xs', problem ? 'bg-amber-500/15 text-amber-200' : 'bg-surface text-zinc-400')}>
         <Layers className="mr-1 inline size-3.5" /> Mazo: <b className="font-mono">{deckSize(gameId, kit)}</b> cartas. {FIXED_DECKS[gameId] ? 'Composición del reglamento: aquí solo cambias el aspecto de cada carta.' : problem ?? 'Cambia cuántas copias hay de cada carta en la pieza seleccionada.'}
@@ -555,130 +556,6 @@ function CardsTab({
 }
 
 /** Tamaño y forma de las cartas: arrastrar la esquina, números o formatos típicos. */
-function CardShapePanel({ kit, update, readOnly }: { kit: GameKit; update: Update; readOnly: boolean }) {
-  const shape = kit.cards.shape;
-  const [lock, setLock] = useState(true);
-  const drag = useRef<{ x: number; y: number; w: number; h: number; s: number } | null>(null);
-  /** Ajusta a los límites sin deformar la carta (para «mantener proporción» y los formatos). */
-  const setSizeKeep = (w: number, h: number) => {
-    const f = Math.min(1, 240 / w, 320 / h);
-    const g = Math.max(1, 30 / (w * f), 30 / (h * f));
-    setSize(Math.min(240, w * f * g), Math.min(320, h * f * g));
-  };
-  const setSize = (w: number, h: number) =>
-    update((k) => {
-      k.cards.shape.width = Math.round(Math.min(240, Math.max(30, w)));
-      k.cards.shape.height = Math.round(Math.min(320, Math.max(30, h)));
-    });
-  const ratio = shape.width / shape.height;
-  const firstImage = kit.cards.back.image ?? Object.values(kit.cards.faces).find((a) => a?.image)?.image ?? null;
-  /** Toma la proporción de la primera imagen de carta y deja todas las caras y el reverso enteros. */
-  async function fitToImages() {
-    if (!firstImage) return;
-    try {
-      const r = await imageRatio(firstImage);
-      update((k) => {
-        const w = k.cards.shape.width;
-        const f = Math.min(1, 240 / w, 320 / (w / r));
-        k.cards.shape.width = Math.round(Math.max(30, w * f));
-        k.cards.shape.height = Math.round(Math.max(30, Math.min(320, (w / r) * f)));
-        for (const a of Object.values(k.cards.faces)) if (a?.image) Object.assign(a, { fit: 'cover', x: 50, y: 50, zoom: 1 });
-        if (k.cards.back.image) Object.assign(k.cards.back, { fit: 'cover', x: 50, y: 50, zoom: 1 });
-      });
-      toast.success('Las cartas ya tienen la forma de tus imágenes.');
-    } catch {
-      toast.error('No se pudo leer la imagen.');
-    }
-  }
-  // La vista previa cabe siempre en su caja: si la carta es grande se dibuja a escala.
-  const BOX = 200;
-  const scale = Math.min(1, BOX / shape.height, BOX / shape.width);
-
-  return (
-    <section className="card @container p-3" aria-label="Tamaño de las cartas">
-      <div className="grid gap-4 @xl:grid-cols-[220px_minmax(0,1fr)]">
-      <div className="relative flex h-[232px] min-w-0 items-center justify-center rounded-2xl bg-black/30 p-4">
-        {scale < 1 && <span className="absolute top-2 left-2 text-[10px] text-zinc-500">Vista al {Math.round(scale * 100)} %</span>}
-        <div className="relative" style={{ width: shape.width * scale, height: shape.height * scale }}>
-          <div
-            className="absolute inset-0 overflow-hidden border-solid bg-gradient-to-br from-violet-500 to-indigo-800"
-            style={{ borderRadius: shape.radius * scale, borderWidth: Math.max(shape.border ? 1 : 0, shape.border * scale), borderColor: shape.borderColor }}
-          >
-            {kit.cards.back.image && <ArtImage art={kit.cards.back} />}
-          </div>
-          {!readOnly && (
-            <span
-              role="slider"
-              aria-label="Arrastra para cambiar el tamaño de la carta"
-              aria-valuetext={`${shape.width} × ${shape.height}`}
-              tabIndex={0}
-              className="absolute -right-2.5 -bottom-2.5 size-6 cursor-nwse-resize rounded-full border-2 border-white bg-violet-500 shadow-lg"
-              style={{ touchAction: 'none' }}
-              onPointerDown={(e) => {
-                (e.target as HTMLElement).setPointerCapture(e.pointerId);
-                drag.current = { x: e.clientX, y: e.clientY, w: shape.width, h: shape.height, s: scale };
-              }}
-              onPointerMove={(e) => {
-                const d = drag.current;
-                if (!d) return;
-                // El movimiento se mide en la vista (a escala) y se pasa a píxeles reales.
-                const w = d.w + (e.clientX - d.x) / d.s;
-                if (lock) setSizeKeep(w, w / ratio);
-                else setSize(w, d.h + (e.clientY - d.y) / d.s);
-              }}
-              onPointerUp={() => (drag.current = null)}
-              onKeyDown={(e) => {
-                const step = e.shiftKey ? 10 : 2;
-                const move = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? step : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -step : 0;
-                if (!move) return;
-                e.preventDefault();
-                if (lock) setSizeKeep(shape.width + move, (shape.width + move) / ratio);
-                else setSize(shape.width + move, shape.height);
-              }}
-            />
-          )}
-        </div>
-      </div>
-      <div className="min-w-0 space-y-2">
-        <h3 className="text-sm font-bold">Tamaño y forma de las cartas</h3>
-        <p className="text-[11px] text-zinc-500">Las imágenes se adaptan solas al tamaño. Arrastra la esquina de la carta o usa los números.</p>
-        <Num label="Ancho" value={shape.width} min={30} max={240} suffix="px" onChange={(w) => (lock ? setSizeKeep(w, w / ratio) : setSize(w, shape.height))} />
-        <Num label="Alto" value={shape.height} min={30} max={320} suffix="px" onChange={(h) => (lock ? setSizeKeep(h * ratio, h) : setSize(shape.width, h))} />
-        <label className="flex items-center gap-2 text-xs text-zinc-300">
-          <input type="checkbox" checked={lock} onChange={(e) => setLock(e.target.checked)} className="accent-violet-500" /> Mantener proporción
-        </label>
-        {!readOnly && firstImage && (
-          <div className="flex flex-wrap items-center gap-2 rounded-xl bg-violet-500/10 p-2">
-            <span className="flex-1 text-[11px] text-violet-100">¿Tus imágenes se ven cortadas? Pon las cartas con la forma de tus imágenes y que se vean enteras.</span>
-            <Button size="sm" variant="secondary" onClick={() => void fitToImages()}>
-              Ajustar a mis imágenes
-            </Button>
-          </div>
-        )}
-        <div className="flex flex-wrap gap-1.5">
-          {CARD_PRESETS.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              disabled={readOnly}
-              onClick={() => setSizeKeep(shape.width, (shape.width * p.ratio[1]) / p.ratio[0])}
-              className="rounded-lg border border-line px-2 py-1 text-[11px] text-zinc-300 hover:bg-surface-2"
-            >
-              {p.label}
-            </button>
-          ))}
-        </div>
-        <Num label="Esquinas" value={shape.radius} min={0} max={60} suffix="px" onChange={(v) => update((k) => (k.cards.shape.radius = v))} />
-        <Num label="Borde" value={shape.border} min={0} max={8} suffix="px" onChange={(v) => update((k) => (k.cards.shape.border = v))} />
-        <ColorInput label="Color del borde" value={shape.borderColor} onChange={(v) => update((k) => (k.cards.shape.borderColor = v))} />
-      </div>
-      </div>
-    </section>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Dados
 // ---------------------------------------------------------------------------
 
 function DiceTab({
@@ -875,6 +752,7 @@ function Inspector({
   readOnly: boolean;
 }) {
   const info = slotInfo(gameId, selKey);
+  const isCardArt = info.kind === 'card' || info.kind === 'back';
   const art = readArt(kit, selKey);
   const fileRef = useRef<HTMLInputElement>(null);
   const pan = useRef<{ x: number; y: number; ax: number; ay: number; w: number; h: number } | null>(null);
@@ -940,7 +818,7 @@ function Inspector({
           onWheel={(e) => art.image && !readOnly && set({ zoom: Math.min(4, Math.max(1, (art.zoom ?? 1) - e.deltaY / 600)) })}
         >
           {art.image ? (
-            <ArtImage art={art} />
+            <ArtImage art={isCardArt ? { ...art, fit: 'fill', x: 50, y: 50, zoom: 1 } : art} />
           ) : (
             <span className="flex h-full w-full items-center justify-center font-mono text-4xl font-black text-white/80" style={info.kind === 'die' ? { color: kit.dice.pip } : undefined}>
               {info.slot?.badge ?? ''}
@@ -949,7 +827,8 @@ function Inspector({
         </div>
       </div>
 
-      {art.image && (
+      {art.image && isCardArt && <p className="text-[11px] text-zinc-500">La imagen se adapta entera al tamaño fijo de la carta.</p>}
+      {art.image && !isCardArt && (
         <>
           <Segmented size="sm" value={art.fit ?? 'cover'} onChange={(v: ArtFit) => set({ fit: v })} options={FIT_OPTIONS} />
           <Num label="Zoom" value={Math.round((art.zoom ?? 1) * 100)} min={100} max={400} step={5} suffix="%" onChange={(v) => set({ zoom: v / 100 })} />

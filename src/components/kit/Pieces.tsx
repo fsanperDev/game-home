@@ -90,7 +90,8 @@ export function KitCard({
     >
       {hasImg ? (
         <>
-          <ArtImage art={art} alt={label ?? slot} />
+          {/* Las cartas tienen tamaño fijo: la imagen se adapta a él entera (sin recortes ni bordes vacíos). */}
+          <ArtImage art={{ ...art, fit: 'fill', x: 50, y: 50, zoom: 1 }} alt={label ?? slot} />
           {art.showLabel && label && (
             <span className="absolute top-1 left-1 rounded-md bg-black/60 px-1 font-mono text-[11px] font-black text-white">{label}</span>
           )}

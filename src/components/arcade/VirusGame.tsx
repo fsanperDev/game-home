@@ -1,4 +1,5 @@
 import { Bot, Eye, Trash2 } from 'lucide-react';
+import { cpuDelay } from '../../lib/cpuSpeed';
 import { motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 import { ARCADE_UNIQUE_CARDS, clearArcadeSession, loadArcadeSession, saveArcadeSession } from '../../lib/arcadeStore';
@@ -31,6 +32,7 @@ import {
   ArcadeMatchSetupCard,
   ArcadeTopBar,
   ArcadeVictoryBanner,
+  LastMoves,
   playSoftDiceOrCardSound,
   recordArcadeResultInStats,
   type ArcadeSeat,
@@ -170,7 +172,7 @@ export function VirusGame({ customCover, onBackToLobby }: { customCover?: string
     const t = setTimeout(() => {
       playSoftDiceOrCardSound(soundOn, 'card');
       setGame((g) => (g ? cpuMove(g, names) : g));
-    }, 950);
+    }, cpuDelay(950));
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, game, turnPid, names, soundOn]);
@@ -511,6 +513,8 @@ export function VirusGame({ customCover, onBackToLobby }: { customCover?: string
           setPhase('setup');
         }}
       />
+
+      {phase === 'playing' && game && <LastMoves log={game.log} />}
 
       {phase === 'finished' && (
         <ArcadeVictoryBanner

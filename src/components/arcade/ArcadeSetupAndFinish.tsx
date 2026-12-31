@@ -684,3 +684,19 @@ export function ArcadeVictoryBanner({
     </motion.div>
   );
 }
+
+/** Las últimas jugadas, siempre a la vista (para seguir lo que hacen los rivales CPU). */
+export function LastMoves({ log, count = 3 }: { log: string[]; count?: number }) {
+  const items = log.slice(-count).reverse();
+  if (!items.length) return null;
+  return (
+    <div className="card space-y-0.5 px-3.5 py-2 text-xs" aria-live="polite" aria-label="Últimas jugadas">
+      {items.map((l, i) => (
+        <p key={`${log.length}-${i}`} className={i === 0 ? 'font-semibold text-zinc-100' : 'text-zinc-400'}>
+          {i === 0 ? '▸ ' : ''}
+          {l}
+        </p>
+      ))}
+    </div>
+  );
+}

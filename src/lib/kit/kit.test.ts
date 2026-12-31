@@ -9,14 +9,15 @@ describe('kit de piezas', () => {
     expect(cardSlots('flip7').filter((s) => s.key.startsWith('num-')).reduce((n, s) => n + (f7.cards.counts[s.key] ?? s.count ?? 1), 0)).toBe(79);
   });
 
-  it('cleanKit limita tamaños y descarta imágenes no válidas', () => {
+  it('cleanKit fija el tamaño de las cartas, limita el resto y descarta imágenes no válidas', () => {
     const k = cleanKit('skyjo', {
       cards: { shape: { width: 9999, height: 1, radius: -5, border: 50, borderColor: 'x' }, back: { image: 'javascript:alert(1)' }, faces: { 'val-5': { image: 'data:image/png;base64,AAAA', fit: 'contain' } } },
       dice: { size: 5000 },
       library: ['http://inseguro.test/a.png', 'data:image/png;base64,BBBB'],
     });
-    expect(k.cards.shape.width).toBe(240);
-    expect(k.cards.shape.height).toBe(30);
+    // El tamaño de las cartas es fijo (el del juego): las imágenes se adaptan a él.
+    expect(k.cards.shape.width).toBe(60);
+    expect(k.cards.shape.height).toBe(80);
     expect(k.cards.shape.radius).toBe(0);
     expect(k.cards.shape.border).toBe(8);
     expect(k.cards.back.image ?? null).toBeNull();
