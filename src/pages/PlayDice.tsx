@@ -1,6 +1,9 @@
 import { Flip7VengeanceGame } from '../components/arcade/Flip7VengeanceGame';
 import { JungoGame } from '../components/arcade/JungoGame';
 import { TrioGame } from '../components/arcade/TrioGame';
+import { SushiGoGame } from '../components/arcade/SushiGoGame';
+import { SkullKingGame } from '../components/arcade/SkullKingGame';
+import { FriegasGame } from '../components/arcade/FriegasGame';
 import { VirusGame } from '../components/arcade/VirusGame';
 import { GalaxyGame } from '../components/arcade/GalaxyGame';
 import { BookOpen, Clock, Gamepad2, Layers, Pencil, Play, Search, SlidersHorizontal, Sparkles, Trash2, Users, X } from 'lucide-react';
@@ -53,7 +56,7 @@ function matchesQuery(g: (typeof ARCADE_GAMES)[number], q: string) {
  * Juegos del Salón cuya ficha del catálogo es la del mismo juego (de ahí salen duración, editorial y portada).
  * Los de dados comparten la ficha genérica «Dados» y Siete y Media no tiene ficha propia.
  */
-const OWN_CATALOG = new Set<ArcadeGameId>(['flip7', 'skyjo', 'flip7v', 'jungo', 'trio', 'virus', 'galaxy']);
+const OWN_CATALOG = new Set<ArcadeGameId>(['flip7', 'skyjo', 'flip7v', 'jungo', 'trio', 'sushigo', 'skullking', 'friegas', 'virus', 'galaxy']);
 
 export default function PlayDicePage() {
   const [params, setParams] = useSearchParams();
@@ -166,6 +169,15 @@ export default function PlayDicePage() {
   }
   if (activeGameId === 'virus') {
     return <VirusGame customCover={customCovers.virus} onBackToLobby={backToLobby} />;
+  }
+  if (activeGameId === 'sushigo') {
+    return <SushiGoGame customCover={customCovers.sushigo} onBackToLobby={backToLobby} />;
+  }
+  if (activeGameId === 'skullking') {
+    return <SkullKingGame customCover={customCovers.skullking} onBackToLobby={backToLobby} />;
+  }
+  if (activeGameId === 'friegas') {
+    return <FriegasGame customCover={customCovers.friegas} onBackToLobby={backToLobby} />;
   }
   if (activeGameId === 'trio') {
     return <TrioGame customCover={customCovers.trio} onBackToLobby={backToLobby} />;

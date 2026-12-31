@@ -91,7 +91,7 @@ export interface PieceSlot {
   value?: number;
 }
 
-export const CARD_GAMES = ['flip7', 'skyjo', 'siete_media', 'flip7v', 'jungo', 'virus', 'trio'] as const;
+export const CARD_GAMES = ['flip7', 'skyjo', 'siete_media', 'flip7v', 'jungo', 'virus', 'trio', 'sushigo', 'skullking', 'friegas'] as const;
 export const DICE_GAMES = ['poker_dice', 'yahtzee', 'farkle', 'martinetti'] as const;
 export const isCardGame = (id: ArcadeGameId) => (CARD_GAMES as readonly string[]).includes(id);
 export const isDiceGame = (id: ArcadeGameId) => (DICE_GAMES as readonly string[]).includes(id);
@@ -123,6 +123,8 @@ export function cardSlots(id: ArcadeGameId): PieceSlot[] {
     if (id === 'flip7') Object.assign(slot, { count: flip7DefaultCount(s.key), countMax: 20 });
     if (id === 'skyjo') Object.assign(slot, { count: skyjoDefaultCount(s.key), countMax: 20 });
     if (id === 'siete_media') Object.assign(slot, { count: 1, countMax: 4, value: sieteDefaultValue(s.key) });
+    // Friegas Tú: el reglamento no dice cuántos cacharros hay de cada número; lo indica quien juega (54 en total).
+    if (id === 'friegas' && s.key.startsWith('dish-')) Object.assign(slot, { count: 0, countMax: 54 });
     return slot;
   });
 }
@@ -182,6 +184,9 @@ export const DEFAULT_CARD_SHAPE: Record<(typeof CARD_GAMES)[number], CardShape> 
   jungo: { width: 50, height: 74, radius: 8, border: 2, borderColor: '#ffffffd9' },
   virus: { width: 52, height: 74, radius: 8, border: 2, borderColor: '#ffffffd9' },
   trio: { width: 50, height: 75, radius: 6, border: 2, borderColor: '#ffffffd9' },
+  sushigo: { width: 52, height: 76, radius: 8, border: 2, borderColor: '#ffffffd9' },
+  skullking: { width: 50, height: 74, radius: 8, border: 2, borderColor: '#ffffffd9' },
+  friegas: { width: 56, height: 56, radius: 8, border: 2, borderColor: '#ffffffd9' },
 };
 
 export const CARD_PRESETS: { id: string; label: string; ratio: [number, number] }[] = [
@@ -320,14 +325,26 @@ export const FIXED_DECKS: Partial<Record<ArcadeGameId, Record<string, number>>> 
     'treat-contagion': 2, 'treat-thief': 3, 'treat-transplant': 3, 'treat-glove': 1, 'treat-error': 1,
   },
   trio: Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`num-${i + 1}`, 3])),
+  skullking: {
+    ...Object.fromEntries(['green', 'yellow', 'purple', 'black'].flatMap((c) => Array.from({ length: 14 }, (_, i) => [`${c}-${i + 1}`, 1]))),
+    ...Object.fromEntries([0, 1, 2, 3, 4].map((i) => [`pirate-${i}`, 1])),
+    tigress: 1, skull: 1, mermaid: 2, escape: 5, loot: 2, kraken: 1, whale: 1,
+  },
+  sushigo: { tempura: 14, sashimi: 14, gyoza: 14, maki1: 6, maki2: 12, maki3: 8, squid: 5, salmon: 10, egg: 5, wasabi: 6, pudding: 10, chopsticks: 4 },
   jungo: {
     ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((n) => [`num-${n}`, 8])),
     'dbl-1-2': 2, 'dbl-3-4': 2, 'dbl-5-6': 2, 'dbl-7-8': 2,
   },
 };
 
+/** Friegas Tú: cacharros de cada número según el kit (las 10 especiales son fijas). */
+export const friegasDishes = (kit: GameKit): Record<number, number> =>
+  Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((n) => [n, Math.max(0, Math.round(kit.cards.counts[`dish-${n}`] ?? 0))]).filter(([, c]) => c > 0));
+
 export const deckSize = (id: ArcadeGameId, kit: GameKit) =>
-  FIXED_DECKS[id] ? Object.values(FIXED_DECKS[id]!).reduce((a, b) => a + b, 0) : cardSlots(id).reduce((n, s) => n + (kit.cards.counts[s.key] ?? s.count ?? 1), 0);
+  id === 'friegas'
+    ? Object.values(friegasDishes(kit)).reduce((a, b) => a + b, 0) + 10
+    : FIXED_DECKS[id] ? Object.values(FIXED_DECKS[id]!).reduce((a, b) => a + b, 0) : cardSlots(id).reduce((n, s) => n + (kit.cards.counts[s.key] ?? s.count ?? 1), 0);
 
 /** Lo mínimo para que cada juego se pueda jugar. */
 export function deckProblems(id: ArcadeGameId, kit: GameKit): string | null {
@@ -336,6 +353,11 @@ export function deckProblems(id: ArcadeGameId, kit: GameKit): string | null {
   if (id === 'flip7') {
     const nums = cardSlots(id).filter((s) => s.key.startsWith('num-')).reduce((n, s) => n + (kit.cards.counts[s.key] ?? 0), 0);
     if (nums < 20) return `Flip 7 necesita al menos 20 cartas de número (ahora hay ${nums}).`;
+  }
+  if (id === 'friegas') {
+    const dishes = total - 10;
+    if (dishes !== 54)
+      return `Friegas Tú lleva 54 cartas de cacharro, pero el reglamento no dice cuántas hay de cada número. Indica en cada cacharro cuántas copias tiene tu caja (ahora suman ${dishes}).`;
   }
   if (id === 'siete_media' && total < 12) return `Siete y Media necesita al menos 12 cartas (ahora hay ${total}).`;
   return null;

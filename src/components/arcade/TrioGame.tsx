@@ -88,6 +88,24 @@ function TCardView({ c, scale = 1, faceDown, onClick, title, highlight }: { c?: 
   );
 }
 
+/** Carta levantada este turno, en su sitio de la mesa: boca arriba, con el orden en que salió. */
+function MarkedCard({ c, order, tone, scale = 1 }: { c: TCard; order: number; tone: 'play' | 'trio' | 'miss'; scale?: number }) {
+  const ring = tone === 'trio' ? 'ring-emerald-400' : tone === 'miss' ? 'ring-rose-400' : 'ring-amber-300';
+  const bg = tone === 'trio' ? 'bg-emerald-500' : tone === 'miss' ? 'bg-rose-500' : 'bg-amber-400';
+  return (
+    <motion.div
+      initial={{ rotateY: 90, y: 0 }}
+      animate={{ rotateY: 0, y: -6 }}
+      transition={{ duration: 0.35 }}
+      className={cn('relative rounded-md ring-4 ring-offset-2 ring-offset-zinc-950', ring)}
+      aria-label={`${order}.ª carta levantada: ${c.n}`}
+    >
+      <TCardView c={c} scale={scale} />
+      <span className={cn('absolute -top-3 -left-3 flex size-7 items-center justify-center rounded-full text-sm font-black text-zinc-950 shadow-lg ring-2 ring-zinc-950', bg)}>{order}</span>
+    </motion.div>
+  );
+}
+
 export function TrioGame({ customCover, onBackToLobby }: { customCover?: string | null; onBackToLobby: () => void }) {
   const savedInit = useMemo(() => loadArcadeSession<Session>(GAME), []);
   const [phase, setPhase] = useState<'setup' | 'options' | 'playing' | 'finished'>('setup');
@@ -329,6 +347,14 @@ export function TrioGame({ customCover, onBackToLobby }: { customCover?: string 
     game.phase === 'turnEnd' && last
       ? last.cards.map((card, i) => ({ card, from: last.from?.[i] ?? '' }))
       : game.revealed.map((r) => ({ card: r.card, from: originText(r.from) }));
+  /** Dónde se ha levantado cada carta del turno (las del turno en curso o las del que acaba de terminar). */
+  const marks: { card: TCard; from: TState['revealed'][number]['from']; order: number }[] =
+    game.phase === 'turnEnd' && last?.origins
+      ? last.cards.map((card, i) => ({ card, from: last.origins![i], order: i + 1 }))
+      : game.revealed.map((r, i) => ({ card: r.card, from: r.from, order: i + 1 }));
+  const tone: 'play' | 'trio' | 'miss' = game.phase === 'turnEnd' && last ? (last.result === 'trio' ? 'trio' : 'miss') : 'play';
+  const markAtMiddle = (idx: number) => marks.find((m) => m.from.t === 'middle' && m.from.idx === idx);
+  const marksOfHand = (pid: string, side: 'low' | 'high') => marks.filter((m) => m.from.t === 'hand' && m.from.pid === pid && m.from.side === side);
   function originText(f: TState['revealed'][number]['from']) {
     if (f.t === 'middle') return `Centro, carta ${f.idx + 1}`;
     return `${f.pid === currentPlayer(game!) ? 'Su mano' : `Mano de ${seatOf(f.pid)?.name ?? ''}`} · ${f.side === 'low' ? 'la más baja' : 'la más alta'}`;
@@ -401,7 +427,7 @@ export function TrioGame({ customCover, onBackToLobby }: { customCover?: string 
           {shown.length > 0 && (
             <div className="space-y-1.5">
               <span className="text-xs text-zinc-400">{game.phase === 'turnEnd' ? `Cartas que ha levantado ${seatOf(last!.pid).name}:` : `Cartas que lleva ${turnSeat?.name ?? ''}:`}</span>
-              <div className="flex flex-wrap items-start gap-3">
+              <div className="flex flex-wrap items-start gap-3 pt-2 pl-2">
                 {shown.map(({ card, from }, i) => (
                   <motion.div
                     key={card.uid}
@@ -410,9 +436,12 @@ export function TrioGame({ customCover, onBackToLobby }: { customCover?: string 
                     transition={{ duration: 0.35 }}
                     className="flex w-[88px] flex-col items-center gap-1 text-center"
                   >
-                    <TCardView c={card} scale={1.5} />
+                    <div className="relative">
+                      <TCardView c={card} scale={1.5} />
+                      <span className="absolute -top-2.5 -left-2.5 flex size-7 items-center justify-center rounded-full bg-amber-400 text-sm font-black text-zinc-950 shadow-lg ring-2 ring-zinc-950">{i + 1}</span>
+                    </div>
                     <span className="text-[10px] leading-tight text-zinc-300">
-                      {i + 1}.ª · {from}
+                      {from}
                     </span>
                   </motion.div>
                 ))}
@@ -436,14 +465,16 @@ export function TrioGame({ customCover, onBackToLobby }: { customCover?: string 
       {phase === 'playing' && game.middle.length > 0 && (
         <div className="card p-3">
           <p className="mb-2 text-xs font-bold text-zinc-300">Centro (boca abajo)</p>
-          <div className="flex flex-wrap gap-2">
-            {game.middle.map((c, idx) =>
-              c ? (
+          <div className="flex flex-wrap gap-2 pt-2 pl-2">
+            {game.middle.map((c, idx) => {
+              const mk = markAtMiddle(idx);
+              if (mk) return <MarkedCard key={idx} c={mk.card} order={mk.order} tone={tone} />;
+              return c ? (
                 <TCardView key={idx} c={c} faceDown onClick={canPlay ? () => act({ t: 'middle', idx }) : undefined} title={`Dar la vuelta a la carta ${idx + 1} del centro`} />
               ) : (
                 <div key={idx} className="rounded-md border border-dashed border-white/10" style={{ width: 50, height: 75 }} aria-hidden />
-              ),
-            )}
+              );
+            })}
           </div>
         </div>
       )}
@@ -456,7 +487,14 @@ export function TrioGame({ customCover, onBackToLobby }: { customCover?: string 
           const tr = triosOf(game, s.id);
           const team = teamIndexOf(game, s.id);
           return (
-            <div key={s.id} className={cn('card space-y-2 p-3', isTurn && 'ring-2 ring-pink-500')}>
+            <div
+              key={s.id}
+              className={cn(
+                'card space-y-2 p-3 transition-shadow',
+                isTurn && 'ring-2 ring-pink-500',
+                !isTurn && marks.some((m) => m.from.t === 'hand' && m.from.pid === s.id) && 'ring-2 ring-amber-300/70',
+              )}
+            >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <SeatToken gameId={GAME} seatIndex={seatIdx(s.id)} avatar={s.avatar} color={s.color} size="sm" />
@@ -478,10 +516,27 @@ export function TrioGame({ customCover, onBackToLobby }: { customCover?: string 
                   </div>
                 )}
               </div>
-              <div className="flex flex-wrap gap-1">
-                {h.map((c, i) => (
-                  <TCardView key={c.uid ?? i} c={c} faceDown scale={0.55} />
-                ))}
+              <div className="flex flex-wrap items-end gap-1 pt-2">
+                {(() => {
+                  const lows = marksOfHand(s.id, 'low');
+                  const highs = marksOfHand(s.id, 'high');
+                  // Al fallar, las cartas ya han vuelto a la mano: son sus primeras (más bajas) y últimas (más altas).
+                  const returned = game.phase === 'turnEnd' && last?.result === 'mismatch';
+                  const rest = returned ? h.slice(lows.length, h.length - highs.length) : h;
+                  return (
+                    <>
+                      {lows.map((m) => (
+                        <MarkedCard key={`l${m.order}`} c={m.card} order={m.order} tone={tone} scale={0.8} />
+                      ))}
+                      {rest.map((c, i) => (
+                        <TCardView key={c.uid ?? i} c={c} faceDown scale={0.55} />
+                      ))}
+                      {[...highs].reverse().map((m) => (
+                        <MarkedCard key={`h${m.order}`} c={m.card} order={m.order} tone={tone} scale={0.8} />
+                      ))}
+                    </>
+                  );
+                })()}
               </div>
               {tr.length > 0 && (
                 <div className="flex flex-wrap items-center gap-2">

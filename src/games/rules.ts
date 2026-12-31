@@ -117,3 +117,69 @@ export const TRIO_RULES: ArcadeRulesSpec = {
     'En los dos modos, el trío del 7 gana siempre.',
   ],
 };
+
+export const SUSHIGO_RULES: ArcadeRulesSpec = {
+  objective: 'Tener más puntos tras tres rondas reuniendo las mejores combinaciones de sushi. Empate: gana quien tenga más púdines.',
+  setup: [
+    '108 cartas. De 2 a 5 jugadores. Se reparten 10 cartas con 2 jugadores, 9 con 3, 8 con 4 y 7 con 5; el resto queda boca abajo para las rondas siguientes.',
+  ],
+  howToPlay: [
+    'Todos eligen a la vez una carta de su mano y la ponen boca abajo; luego se revelan juntas y cada uno pasa el resto de su mano al jugador de su izquierda.',
+    'Wasabi: el siguiente nigiri que elijas va encima y triplica su valor (un nigiri por wasabi).',
+    'Palillos: si ya los tienes delante, en un turno posterior puedes decir «¡Sushi Go!» y elegir dos cartas. Los palillos vuelven a tu mano antes de pasarla. Solo unos palillos por turno.',
+    'La última carta de cada mano se pone boca arriba directamente. Entonces se puntúa la ronda.',
+    'Entre rondas se descartan las cartas jugadas, salvo los púdines, que se guardan hasta el final.',
+    'Variante «pasar a ambos lados»: en las rondas 1 y 3 se pasa a la izquierda y en la 2 a la derecha.',
+  ],
+  scoring: [
+    'Maki: quien más rollos tenga gana 6 y el segundo 3 (empates a partes iguales, sin restos; si hay empate en primera posición no hay segundo).',
+    'Tempura: 5 por pareja. Sashimi: 10 por trío. Gyoza: 1, 3, 6, 10 o 15 (con 5 o más).',
+    'Nigiri: calamar 3, salmón 2, tortilla 1; el triple sobre wasabi. Wasabi sin nigiri y palillos: 0.',
+    'Púdines (al final): quien más tenga +6 y quien menos −6 (empates a partes iguales). Si todos tienen los mismos, nada. Con 2 jugadores no se pierden puntos.',
+  ],
+};
+
+export const SKULLKING_RULES: ArcadeRulesSpec = {
+  objective: 'Envidar en cada mano el número exacto de bazas que vas a ganar. Gana quien más puntos tenga tras las 10 manos.',
+  setup: [
+    'Cartas de 4 palos del 1 al 14: loro (verde), cofre (amarillo), mapa (morado) y bandera pirata (negro, que es triunfo). Especiales: 5 piratas, tigresa, Skull King, 2 sirenas y 5 huidas. Expansión opcional: 2 botines, Kraken y Ballena Blanca.',
+    'En la mano N se reparten N cartas (1 en la primera, 10 en la décima). Si sois muchos y no llegan, se repite el número que quepa. Antes de cada mano se baraja todo.',
+  ],
+  howToPlay: [
+    'Envite: todos a la vez dicen cuántas bazas creen que ganarán («¡Ron! ¡Ron! ¡Ron!»).',
+    'Abre la primera baza quien está a la izquierda del que reparte. Cada uno juega una carta; quien gana la baza abre la siguiente.',
+    'Hay que servir al palo de la primera carta numerada si se tiene (si juegas una carta numerada). Las especiales se pueden jugar siempre. El negro gana a los otros palos.',
+    'Si se abre con huida (o tigresa como huida, o botín) fija el palo el siguiente. Si se abre con un personaje, el Kraken o la Ballena, no hay palo.',
+    'Huida: pierde siempre. Piratas: ganan a los números (empate: el primero). Tigresa: pirata o huida, tú eliges. Skull King: gana a números y piratas. Sirenas: ganan a números, pierden con los piratas, pero ganan al Skull King. Pirata + Skull King + sirena: gana la sirena. Todo huidas: gana la primera carta.',
+    'Kraken: nadie gana la baza; abre la siguiente quien la habría ganado. Ballena Blanca: las especiales no ganan; gana el número más alto sin importar el palo. Si salen los dos, solo cuenta el segundo.',
+    'Botín: te alías con quien lo captura; si los dos acertáis el envite, +20 cada uno.',
+    '2 jugadores: Barbagrís, un fantasma, juega una tercera mano siempre en segundo lugar (o abre si ganó la anterior) con su carta de arriba, sin servir al palo. No envida ni puntúa. Su tigresa es huida.',
+  ],
+  scoring: [
+    'Recuento de Skull King: envite acertado de 1 o más, 20 por baza; fallado, −10 por cada baza de diferencia. Envite 0 acertado, 10 × cartas repartidas; fallado, −10 × cartas repartidas.',
+    'Bonificaciones (solo si aciertas): cada 14 de color capturado 10, el 14 negro 20, cada sirena capturada por un pirata 20, cada pirata capturado por el Skull King 30, el Skull King capturado por una sirena 40.',
+    'Recuento del Bribón: puedes ganar 10 × cartas repartidas; exacto todo, fallo por 1 la mitad, por 2 o más nada (las bonificaciones igual). Con balas de cañón: metralla es el bribón normal; bala de cañón da 15 × cartas si aciertas y nada si fallas.',
+  ],
+};
+
+export const FRIEGAS_RULES: ArcadeRulesSpec = {
+  objective: 'Fregar lo menos posible: gana quien tenga menos puntos (cada carta de tu pila de cacharros vale 1).',
+  setup: [
+    '54 cartas de cacharro y 10 especiales (5 Paso de fregar, 2 Viene el casero, 1 Tenemos visita, 2 Fiesta en casa). Cuántos cacharros hay de cada número no lo dice el reglamento: indícalo según tu caja.',
+    'Se reparten 3 cartas a cada uno (5 con 2 jugadores). El resto es el mazo de robo. Se juega a 1 ronda o a 3.',
+  ],
+  howToPlay: [
+    'El centro de la mesa es el fregadero. Empieza la persona más joven y se sigue en sentido horario hasta que nadie tenga cartas.',
+    'En tu turno: coloca un cacharro, juega una especial o friega (coge todo el fregadero y ponlo en tu pila). Si no puedes colocar ni jugar una especial, friegas. Puedes fregar cuando quieras.',
+    'Al acabar el turno robas hasta tener 3 cartas (si quedan).',
+    'Colocar: tocando por un lado al menos una carta (nunca en diagonal). El fregadero no puede pasar de 4×4 y ninguna fila ni columna puede sumar más de 7, contando la línea entera aunque tenga huecos.',
+    'Paso de fregar: pasas el turno sin colocar, o te libras de fregar con el casero o la visita. Luego robas otra.',
+    'Viene el casero: friegan todos menos tú, por turnos desde tu izquierda, una carta cada uno hasta vaciar el fregadero. Tenemos visita: igual, pero también tú. Después empieza el fregadero la siguiente persona.',
+    'Fiesta en casa: la dejas delante; desde entonces hay que colocar 2 cacharros por turno (1 si te queda menos de 2 y no hay mazo). No puede haber dos fiestas. Cuando alguien friega, se acaba.',
+    'Quien acaba de fregar empieza el nuevo fregadero.',
+  ],
+  scoring: [
+    'Al acabar la ronda, si quedan cartas en el fregadero se las lleva quien tenga menos en su pila (empate: la suma más baja de sus números).',
+    'Gana quien menos puntos tenga. Empate: la suma más baja de su última pila; si sigue el empate, se comparte la victoria.',
+  ],
+};

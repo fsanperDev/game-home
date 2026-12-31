@@ -85,7 +85,7 @@ export interface TState {
   trios: Record<string, number[]>;
   phase: 'swap' | 'play' | 'turnEnd' | 'over';
   /** Qué pasó al acabar el turno (para enseñar las cartas antes de devolverlas). */
-  lastTurn: { pid: string; result: 'mismatch' | 'trio'; cards: TCard[]; from?: string[] } | null;
+  lastTurn: { pid: string; result: 'mismatch' | 'trio'; cards: TCard[]; from?: string[]; origins?: TRevealed['from'][] } | null;
   swap: TSwap | null;
   winner: string | null;
   winReason: string | null;
@@ -248,12 +248,13 @@ export function reveal(state: TState, src: TSource, names?: Record<string, strin
     // No coincide: todas vuelven a su sitio y se acaba el turno.
     const cards = s.revealed.map((r) => r.card);
     const from = s.revealed.map((r) => originOf(s, r, pid, names));
+    const origins = s.revealed.map((r) => r.from);
     for (const r of s.revealed) {
       if (r.from.t === 'middle') s.middle[r.from.idx] = r.card;
       else s.hands[r.from.pid] = sortHand([...s.hands[r.from.pid], r.card]);
     }
     s.revealed = [];
-    s.lastTurn = { pid, result: 'mismatch', cards, from };
+    s.lastTurn = { pid, result: 'mismatch', cards, from, origins };
     s.phase = 'turnEnd';
     log(s, `No coincide: las cartas vuelven a su sitio.`);
     return s;
@@ -263,12 +264,13 @@ export function reveal(state: TState, src: TSource, names?: Record<string, strin
     const n = card.n;
     const cards = s.revealed.map((r) => r.card);
     const from = s.revealed.map((r) => originOf(s, r, pid, names));
+    const origins = s.revealed.map((r) => r.from);
     for (const r of s.revealed) if (r.from.t === 'hand') forgetHand(s, r.from.pid);
     for (const m of Object.values(s.memory)) for (const r of s.revealed) if (r.from.t === 'middle') delete m.middle[r.from.idx];
     s.revealed = [];
     const owner = ownerOf(s, pid);
     s.trios[owner] = [...(s.trios[owner] ?? []), n];
-    s.lastTurn = { pid, result: 'trio', cards, from };
+    s.lastTurn = { pid, result: 'trio', cards, from, origins };
     log(s, `🎉 ${nm(pid, names)} consigue el trío del ${n}.`);
     const why = winningReason(s.trios[owner], s.mode);
     if (why) {

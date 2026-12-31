@@ -773,6 +773,37 @@ export function ArcadeGameHeroArt({ gameId, customSrc }: { gameId: ArcadeGameId;
           <div className="-ml-3 flex h-16 w-12 rotate-8 flex-col items-center justify-center rounded-xl border-2 border-white bg-gradient-to-b from-violet-500 to-violet-900 text-2xl shadow-xl">🦠</div>
         </div>
       );
+    case 'sushigo':
+      return (
+        <div className="relative flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border border-lime-400/35 bg-gradient-to-br from-lime-500/30 via-rose-500/15 to-zinc-950 shadow-lg">
+          <div className="flex h-15 w-11 -rotate-12 items-center justify-center rounded-xl border-2 border-white/85 bg-gradient-to-b from-orange-400 to-orange-700 text-2xl shadow-md">🍣</div>
+          <div className="-ml-3 flex h-16 w-12 rotate-8 items-center justify-center rounded-xl border-2 border-white bg-gradient-to-b from-pink-400 to-pink-700 text-2xl shadow-xl">🍮</div>
+        </div>
+      );
+    case 'skullking':
+      return (
+        <div className="relative flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border border-red-400/35 bg-gradient-to-br from-red-700/35 via-zinc-800/30 to-zinc-950 shadow-lg">
+          <div className="flex h-15 w-11 -rotate-12 flex-col items-center justify-between rounded-xl border-2 border-white/85 bg-gradient-to-b from-zinc-700 to-black p-1 text-white shadow-md">
+            <span className="self-start font-mono text-[8px] font-black">14</span>
+            <span className="text-lg leading-none">🏴‍☠️</span>
+            <span />
+          </div>
+          <div className="-ml-3 flex h-16 w-12 rotate-8 items-center justify-center rounded-xl border-2 border-white bg-gradient-to-b from-slate-800 to-black text-2xl shadow-xl">👑</div>
+        </div>
+      );
+    case 'friegas':
+      return (
+        <div className="relative flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border border-sky-400/35 bg-gradient-to-br from-sky-600/35 via-amber-500/15 to-zinc-950 shadow-lg">
+          <div className="grid grid-cols-2 gap-1 -rotate-6">
+            {['#f472b6', '#38bdf8', '#4ade80', '#facc15'].map((c, i) => (
+              <span key={i} className="flex size-7 items-center justify-center rounded-md border border-white/80 font-mono text-xs font-black text-zinc-900" style={{ background: c }}>
+                {[1, 2, 3, 1][i]}
+              </span>
+            ))}
+          </div>
+          <span className="absolute right-1.5 bottom-1 text-xl">🧽</span>
+        </div>
+      );
     case 'trio':
       return (
         <div className="relative flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border border-pink-400/35 bg-gradient-to-br from-pink-600/35 via-green-500/15 to-zinc-950 shadow-lg">

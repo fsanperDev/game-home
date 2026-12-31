@@ -15,7 +15,7 @@ Web: <https://fsanperdev.github.io/game-home/> (se instala como app desde el nav
 
 | Dados | Cartas | Tablero |
 | --- | --- | --- |
-| Dados de Póker · Generala / Yahtzee · Farkle 5.000 · Martinetti | Flip 7 · Flip 7: With a Vengeance · Skyjo · Siete y Media · Jungo · Trio · VIRUS! | Monopoly Super Mario Galaxy La Película (con el tablero importado) |
+| Dados de Póker · Generala / Yahtzee · Farkle 5.000 · Martinetti | Flip 7 · Flip 7: With a Vengeance · Skyjo · Siete y Media · Jungo · Trio · Sushi Go! · Skull King · Friegas Tú · VIRUS! | Monopoly Super Mario Galaxy La Película (con el tablero importado) |
 
 ## Editar las piezas de un juego
 
@@ -29,7 +29,7 @@ En el Salón, botón **Piezas** de cada juego (o «Cambiar piezas» al preparar 
 - **La imagen se ajusta sola** al tamaño de la carta: recortar, encajar o estirar, con zoom y encuadre
   (arrastra la imagen en la vista previa).
 - **Mazo:** copias de cada carta (Flip 7, Skyjo, Siete y Media) y puntos de cada carta en Siete y Media.
-  Flip 7: With a Vengeance (108 cartas), Jungo (72), Trio (36) y VIRUS! (68) usan la composición de su reglamento: solo se cambia el aspecto.
+  Flip 7: With a Vengeance (108 cartas), Jungo (72), Trio (36), Sushi Go! (108), Skull King (70 + 4 de expansión) y VIRUS! (68) usan la composición de su reglamento: solo se cambia el aspecto. En Friegas Tú indicas cuántos cacharros hay de cada número (el reglamento no lo dice; tienen que sumar 54).
   Si el mazo queda demasiado pequeño para jugar, se avisa y la partida usa el oficial.
 - **Dados:** tamaño, color del cuerpo y de los puntos, e imagen para cada cara.
 - **Fichas** de cada jugador (forma, tamaño e imagen) y **tapete** (imagen de fondo y oscurecido).

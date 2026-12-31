@@ -1,6 +1,6 @@
 import { api } from './api';
 import { isViewOnlyMode } from './editLock';
-import { FLIP7V_RULES, GALAXY_RULES, JUNGO_RULES, TRIO_RULES, VIRUS_RULES } from '../games/rules';
+import { FLIP7V_RULES, FRIEGAS_RULES, GALAXY_RULES, JUNGO_RULES, SKULLKING_RULES, SUSHIGO_RULES, TRIO_RULES, VIRUS_RULES } from '../games/rules';
 
 export type ArcadeGameId =
   | 'poker_dice'
@@ -13,6 +13,9 @@ export type ArcadeGameId =
   | 'flip7v'
   | 'jungo'
   | 'trio'
+  | 'sushigo'
+  | 'skullking'
+  | 'friegas'
   | 'virus'
   | 'galaxy';
 
@@ -285,6 +288,45 @@ export const ARCADE_GAMES: readonly ArcadeGameMeta[] = [
     defaultRules: TRIO_RULES,
   },
   {
+    id: 'sushigo',
+    catalogGameId: 'sushi-go',
+    title: 'Sushi Go!',
+    subtitle: 'Elige un plato, pasa la mano y suma combos de sushi durante tres rondas. ¡Y guarda sitio para el pudin!',
+    badge: 'Draft',
+    playersLabel: '2–5 Jug. / CPU',
+    color: '#84CC16',
+    secondaryColor: '#F43F5E',
+    emoji: '🍣',
+    isCardGame: true,
+    defaultRules: SUSHIGO_RULES,
+  },
+  {
+    id: 'skullking',
+    catalogGameId: '175bef58-a502-4d68-b0be-c6d145d5f953',
+    title: 'Skull King',
+    subtitle: 'Envida cuántas bazas ganarás en cada mano y acierta el número exacto entre piratas, sirenas y el Skull King.',
+    badge: 'Bazas',
+    playersLabel: '2–8 Jug. / CPU',
+    color: '#B91C1C',
+    secondaryColor: '#1E293B',
+    emoji: '🏴‍☠️',
+    isCardGame: true,
+    defaultRules: SKULLKING_RULES,
+  },
+  {
+    id: 'friegas',
+    catalogGameId: 'friegas-tu',
+    title: 'Friegas Tú',
+    subtitle: 'Coloca cacharros en el fregadero sin que ninguna fila ni columna pase de 7… o te tocará fregarlo todo.',
+    badge: 'Fregadero',
+    playersLabel: '2–8 Jug. / CPU',
+    color: '#0EA5E9',
+    secondaryColor: '#F59E0B',
+    emoji: '🧽',
+    isCardGame: true,
+    defaultRules: FRIEGAS_RULES,
+  },
+  {
     id: 'virus',
     catalogGameId: 'virus',
     title: 'VIRUS!',
@@ -318,7 +360,7 @@ export const TRIO_COLORS: Record<number, string> = {
 };
 
 /** Catálogo de cartas ÚNICAS personalizables por juego (sin duplicar copias idénticas del mazo). */
-export type ArcadeCardGameId = 'flip7' | 'skyjo' | 'siete_media' | 'flip7v' | 'jungo' | 'virus' | 'trio';
+export type ArcadeCardGameId = 'flip7' | 'skyjo' | 'siete_media' | 'flip7v' | 'jungo' | 'virus' | 'trio' | 'sushigo' | 'skullking' | 'friegas';
 
 const VIRUS_COLORS = [
   ['red', 'rojo', '#dc2626', '❤️'],
@@ -423,6 +465,53 @@ export const ARCADE_UNIQUE_CARDS: Record<ArcadeCardGameId, ArcadeUniqueCardSlot[
     defaultColor: TRIO_COLORS[i + 1],
     badgeText: String(i + 1),
   })),
+  sushigo: [
+    { key: 'tempura', label: 'Tempura', group: 'Platos', defaultColor: '#a855f7', badgeText: '🍤' },
+    { key: 'sashimi', label: 'Sashimi', group: 'Platos', defaultColor: '#84cc16', badgeText: '🐟' },
+    { key: 'gyoza', label: 'Gyoza', group: 'Platos', defaultColor: '#3b82f6', badgeText: '🥟' },
+    { key: 'maki1', label: 'Maki (1)', group: 'Maki', defaultColor: '#dc2626', badgeText: '🍙' },
+    { key: 'maki2', label: 'Maki (2)', group: 'Maki', defaultColor: '#dc2626', badgeText: '🍙🍙' },
+    { key: 'maki3', label: 'Maki (3)', group: 'Maki', defaultColor: '#dc2626', badgeText: '🍙×3' },
+    { key: 'squid', label: 'Nigiri de calamar', group: 'Nigiri', defaultColor: '#eab308', badgeText: '3' },
+    { key: 'salmon', label: 'Nigiri de salmón', group: 'Nigiri', defaultColor: '#f97316', badgeText: '2' },
+    { key: 'egg', label: 'Nigiri de tortilla', group: 'Nigiri', defaultColor: '#facc15', badgeText: '1' },
+    { key: 'wasabi', label: 'Wasabi', group: 'Otras', defaultColor: '#16a34a', badgeText: '×3' },
+    { key: 'pudding', label: 'Pudin', group: 'Otras', defaultColor: '#f472b6', badgeText: '🍮' },
+    { key: 'chopsticks', label: 'Palillos', group: 'Otras', defaultColor: '#14b8a6', badgeText: '🥢' },
+  ],
+  skullking: [
+    ...(
+      [
+        ['green', 'Loro', '#16a34a'],
+        ['yellow', 'Cofre', '#ca8a04'],
+        ['purple', 'Mapa', '#7c3aed'],
+        ['black', 'Bandera pirata', '#111827'],
+      ] as const
+    ).flatMap(([s, name, color]) =>
+      Array.from({ length: 14 }, (_, i) => ({ key: `${s}-${i + 1}`, label: `${name} ${i + 1}`, group: `Palo ${name}`, defaultColor: color, badgeText: String(i + 1) })),
+    ),
+    ...['Rosie de Laney', 'El bandido Bendt', 'Bribón de Roatán', 'Juanita Jade', 'Harry, el Gigante'].map((name, i) => ({
+      key: `pirate-${i}`,
+      label: name,
+      group: 'Piratas',
+      defaultColor: '#b91c1c',
+      badgeText: '☠',
+    })),
+    { key: 'tigress', label: 'Tigresa', group: 'Especiales', defaultColor: '#ea580c', badgeText: '🐯' },
+    { key: 'skull', label: 'Skull King', group: 'Especiales', defaultColor: '#0f172a', badgeText: '👑' },
+    { key: 'mermaid', label: 'Sirena', group: 'Especiales', defaultColor: '#0891b2', badgeText: '🧜' },
+    { key: 'escape', label: 'Huida', group: 'Especiales', defaultColor: '#64748b', badgeText: '🏳' },
+    { key: 'loot', label: 'Botín', group: 'Expansión', defaultColor: '#a16207', badgeText: '💰' },
+    { key: 'kraken', label: 'Kraken', group: 'Expansión', defaultColor: '#7f1d1d', badgeText: '🐙' },
+    { key: 'whale', label: 'Ballena Blanca', group: 'Expansión', defaultColor: '#e2e8f0', badgeText: '🐋' },
+  ],
+  friegas: [
+    ...[1, 2, 3, 4, 5, 6, 7].map((n) => ({ key: `dish-${n}`, label: `Cacharro ${n}`, group: 'Cacharros', defaultColor: ['#f472b6', '#38bdf8', '#4ade80', '#facc15', '#fb923c', '#a78bfa', '#f87171'][n - 1], badgeText: String(n) })),
+    { key: 'skip', label: 'Paso de fregar', group: 'Especiales', defaultColor: '#0ea5e9', badgeText: '🙅' },
+    { key: 'landlord', label: 'Viene el casero', group: 'Especiales', defaultColor: '#7c3aed', badgeText: '🏠' },
+    { key: 'visitors', label: 'Tenemos visita', group: 'Especiales', defaultColor: '#db2777', badgeText: '🛎' },
+    { key: 'party', label: 'Fiesta en casa', group: 'Especiales', defaultColor: '#f59e0b', badgeText: '🎉' },
+  ],
   jungo: [
     ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({
       key: `num-${n}`,
@@ -488,6 +577,9 @@ export const DEFAULT_ARCADE_CONFIGS: Record<ArcadeGameId, ArcadeGameConfig> = {
   flip7v: { targetScore: 200, brutalMode: false },
   jungo: { roundsToWin: 2 },
   trio: {},
+  sushigo: {},
+  skullking: {},
+  friegas: {},
   virus: {},
   galaxy: {},
 };
