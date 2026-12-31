@@ -773,6 +773,20 @@ export function ArcadeGameHeroArt({ gameId, customSrc }: { gameId: ArcadeGameId;
           <div className="-ml-3 flex h-16 w-12 rotate-8 flex-col items-center justify-center rounded-xl border-2 border-white bg-gradient-to-b from-violet-500 to-violet-900 text-2xl shadow-xl">🦠</div>
         </div>
       );
+    case 'trio':
+      return (
+        <div className="relative flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border border-pink-400/35 bg-gradient-to-br from-pink-600/35 via-green-500/15 to-zinc-950 shadow-lg">
+          {[0, 1, 2].map((i) => (
+            <div
+              key={i}
+              className="flex h-14 w-10 flex-col items-center justify-center rounded-lg border-2 border-white/90 bg-gradient-to-b from-amber-500 to-amber-800 font-mono text-xl font-black text-white shadow-md"
+              style={{ transform: `rotate(${(i - 1) * 10}deg)`, marginLeft: i ? -18 : 0 }}
+            >
+              7
+            </div>
+          ))}
+        </div>
+      );
     case 'jungo':
       return (
         <div className="relative flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border border-green-400/35 bg-gradient-to-br from-green-600/35 via-yellow-500/15 to-zinc-950 shadow-lg">

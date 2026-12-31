@@ -110,7 +110,7 @@ export function createService(repo: Repo, seedGames: () => GameDoc[]) {
         repo.setSetting('__initial_seed_done_v1', '1', { silent: true });
       }
       // Juegos añadidos después de la primera siembra (Game Home): se crean si faltan y no se borraron.
-      for (const id of ['flip7-vengeance', 'jungo', 'monopoly-galaxy']) {
+      for (const id of ['flip7-vengeance', 'jungo', 'monopoly-galaxy', 'trio']) {
         if (deletedSeedIds.has(id) || repo.get<GameDoc>('games', id)) continue;
         const seed = seedGames().find((g) => g.id === id);
         if (seed) repo.put('games', { ...seed, updated_at: seed.updated_at ?? epochIso }, { preserveTimestamp: true });

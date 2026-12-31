@@ -91,7 +91,7 @@ export interface PieceSlot {
   value?: number;
 }
 
-export const CARD_GAMES = ['flip7', 'skyjo', 'siete_media', 'flip7v', 'jungo', 'virus'] as const;
+export const CARD_GAMES = ['flip7', 'skyjo', 'siete_media', 'flip7v', 'jungo', 'virus', 'trio'] as const;
 export const DICE_GAMES = ['poker_dice', 'yahtzee', 'farkle', 'martinetti'] as const;
 export const isCardGame = (id: ArcadeGameId) => (CARD_GAMES as readonly string[]).includes(id);
 export const isDiceGame = (id: ArcadeGameId) => (DICE_GAMES as readonly string[]).includes(id);
@@ -181,6 +181,7 @@ export const DEFAULT_CARD_SHAPE: Record<(typeof CARD_GAMES)[number], CardShape> 
   flip7v: { width: 54, height: 76, radius: 10, border: 2, borderColor: '#ffffffd9' },
   jungo: { width: 50, height: 74, radius: 8, border: 2, borderColor: '#ffffffd9' },
   virus: { width: 52, height: 74, radius: 8, border: 2, borderColor: '#ffffffd9' },
+  trio: { width: 50, height: 75, radius: 6, border: 2, borderColor: '#ffffffd9' },
 };
 
 export const CARD_PRESETS: { id: string; label: string; ratio: [number, number] }[] = [
@@ -317,6 +318,7 @@ export const FIXED_DECKS: Partial<Record<ArcadeGameId, Record<string, number>>> 
     'organ-multi': 1, 'virus-multi': 1, 'medicine-multi': 4,
     'treat-contagion': 2, 'treat-thief': 3, 'treat-transplant': 3, 'treat-glove': 1, 'treat-error': 1,
   },
+  trio: Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`num-${i + 1}`, 3])),
   jungo: {
     ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((n) => [`num-${n}`, 8])),
     'dbl-1-2': 2, 'dbl-3-4': 2, 'dbl-5-6': 2, 'dbl-7-8': 2,

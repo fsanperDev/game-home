@@ -94,3 +94,26 @@ export const GALAXY_RULES: ArcadeRulesSpec = {
     'Al final, cada jugador da la vuelta a sus Destellos y suma su valor, cobra de la Banca el alquiler de cada lugar que tenga y suma todas sus monedas. Gana quien tenga más.',
   ],
 };
+
+export const TRIO_RULES: ArcadeRulesSpec = {
+  objective:
+    'Ser el primero en reunir tríos (tres cartas del mismo número): tres tríos cualesquiera en el modo Sencillo o dos tríos conectados en el modo Picante. El trío del 7 gana siempre. Se gana en el momento.',
+  setup: [
+    '36 cartas: tres de cada número del 1 al 12. De 3 a 6 jugadores.',
+    'Se reparten boca abajo: 3 jugadores, 9 cartas cada uno y 9 en el centro; 4 jugadores, 7 y 8; 5 jugadores, 6 y 6; 6 jugadores, 5 y 6. Las del centro se dejan boca abajo, unas junto a otras.',
+    'Cada uno ordena su mano de menor a mayor sin enseñarla. Se elige el modo: Sencillo (recomendado la primera vez) o Picante.',
+  ],
+  howToPlay: [
+    'Empieza quien haya comido algo con aguacate más recientemente y se sigue hacia la izquierda.',
+    'En tu turno revelas cartas de una en una, de dos formas: pides a un jugador su carta MÁS BAJA o MÁS ALTA (también puedes revelar la tuya), o das la vuelta a cualquier carta del centro.',
+    'Puedes repetir la misma acción (por ejemplo, pedir otra vez la más alta al mismo jugador: sale la más alta que le queda). De tu propia mano solo puedes revelar la más baja o la más alta.',
+    'Sigues hasta que revelas una carta que no coincide con la anterior (todas vuelven a su sitio: boca abajo al centro o a la mano de su dueño) o hasta que completas un trío (te lo quedas boca arriba). En los dos casos se acaba tu turno.',
+    'Si no te quedan cartas en la mano, sigues jugando con el centro y las manos de los rivales.',
+    'Variante por equipos (4 o 6 jugadores): parejas sentadas una enfrente de la otra; se reparten todas las cartas (nada en el centro). Tras ordenar, cada pareja puede cambiarse una carta a la vez y en secreto; cada vez que un equipo gana un trío, los equipos rivales pueden hacer un cambio nuevo. Los tríos son del equipo. Cambiarse la carta es la única comunicación permitida entre compañeros.',
+  ],
+  scoring: [
+    'Modo Sencillo: gana quien reúne tres tríos cualesquiera.',
+    'Modo Picante: gana quien reúne dos tríos conectados. Los números conectados están en las esquinas de abajo de cada carta: 1–6, 1–8, 2–5, 2–9, 3–4, 3–10, 4–11 y 5–12.',
+    'En los dos modos, el trío del 7 gana siempre.',
+  ],
+};

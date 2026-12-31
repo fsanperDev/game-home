@@ -1,6 +1,6 @@
 import { api } from './api';
 import { isViewOnlyMode } from './editLock';
-import { FLIP7V_RULES, GALAXY_RULES, JUNGO_RULES, VIRUS_RULES } from '../games/rules';
+import { FLIP7V_RULES, GALAXY_RULES, JUNGO_RULES, TRIO_RULES, VIRUS_RULES } from '../games/rules';
 
 export type ArcadeGameId =
   | 'poker_dice'
@@ -12,6 +12,7 @@ export type ArcadeGameId =
   | 'siete_media'
   | 'flip7v'
   | 'jungo'
+  | 'trio'
   | 'virus'
   | 'galaxy';
 
@@ -271,6 +272,19 @@ export const ARCADE_GAMES: readonly ArcadeGameMeta[] = [
     defaultRules: JUNGO_RULES,
   },
   {
+    id: 'trio',
+    catalogGameId: 'trio',
+    title: 'Trio',
+    subtitle: 'Pide la carta más baja o más alta de cualquier mano, o da la vuelta a una del centro, y reúne tríos iguales.',
+    badge: 'Memoria',
+    playersLabel: '3–6 Jug. / CPU',
+    color: '#DB2777',
+    secondaryColor: '#16A34A',
+    emoji: '🔺',
+    isCardGame: true,
+    defaultRules: TRIO_RULES,
+  },
+  {
     id: 'virus',
     catalogGameId: 'virus',
     title: 'VIRUS!',
@@ -297,8 +311,14 @@ export const ARCADE_GAMES: readonly ArcadeGameMeta[] = [
   },
 ] as const;
 
+/** Colores de las cartas de Trio (1 al 12). */
+export const TRIO_COLORS: Record<number, string> = {
+  1: '#ba3887', 2: '#db6d2b', 3: '#1555a4', 4: '#cb2335', 5: '#eb2482', 6: '#3cb352',
+  7: '#bb9d56', 8: '#079fa2', 9: '#af255c', 10: '#e6af1d', 11: '#bccf31', 12: '#27a1d9',
+};
+
 /** Catálogo de cartas ÚNICAS personalizables por juego (sin duplicar copias idénticas del mazo). */
-export type ArcadeCardGameId = 'flip7' | 'skyjo' | 'siete_media' | 'flip7v' | 'jungo' | 'virus';
+export type ArcadeCardGameId = 'flip7' | 'skyjo' | 'siete_media' | 'flip7v' | 'jungo' | 'virus' | 'trio';
 
 const VIRUS_COLORS = [
   ['red', 'rojo', '#dc2626', '❤️'],
@@ -396,6 +416,13 @@ export const ARCADE_UNIQUE_CARDS: Record<ArcadeCardGameId, ArcadeUniqueCardSlot[
     { key: 'act-steal', label: 'Robo', group: 'Acciones', defaultColor: '#f97316', badgeText: '🫳' },
     { key: 'act-discard', label: 'Descarte', group: 'Acciones', defaultColor: '#8b5cf6', badgeText: '🗑' },
   ],
+  trio: Array.from({ length: 12 }, (_, i) => ({
+    key: `num-${i + 1}`,
+    label: `Número ${i + 1}`,
+    group: 'Números (1 al 12)',
+    defaultColor: TRIO_COLORS[i + 1],
+    badgeText: String(i + 1),
+  })),
   jungo: [
     ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({
       key: `num-${n}`,
@@ -460,6 +487,7 @@ export const DEFAULT_ARCADE_CONFIGS: Record<ArcadeGameId, ArcadeGameConfig> = {
   siete_media: { totalHands: 5, exactBonusPoints: 20, winHandPoints: 12 },
   flip7v: { targetScore: 200, brutalMode: false },
   jungo: { roundsToWin: 2 },
+  trio: {},
   virus: {},
   galaxy: {},
 };
