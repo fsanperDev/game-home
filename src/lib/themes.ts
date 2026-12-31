@@ -642,7 +642,6 @@ export function loadAppearance(): BrandAppearanceState {
   }
 }
 
-let activeManifestBlobUrl: string | null = null;
 
 export function getResolvedPalette(state: BrandAppearanceState): ThemePalette {
   if (state.themeId === 'nova-custom') {
@@ -723,35 +722,8 @@ export function applyAppearanceToDom(state: BrandAppearanceState = loadAppearanc
     apple.href = icon192;
   }
 
-  const manifestLink = document.querySelector('link[rel="manifest"]') as HTMLLinkElement | null;
-  if (manifestLink && typeof Blob !== 'undefined' && typeof URL.createObjectURL === 'function') {
-    const dynamicManifest = {
-      name: 'Game Home · Puntuaciones de Juegos',
-      short_name: 'Game Home',
-      description: 'Reúnete con amigos y familia, coge tus juegos favoritos y comienza la diversión...',
-      lang: 'es',
-      start_url: baseUrl,
-      scope: baseUrl,
-      display: 'standalone',
-      orientation: 'any',
-      background_color: pal.page,
-      theme_color: pal.page,
-      categories: ['games', 'utilities', 'entertainment'],
-      icons: [
-        { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any' },
-        { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any' },
-      ],
-    };
-    try {
-      if (activeManifestBlobUrl) URL.revokeObjectURL(activeManifestBlobUrl);
-      activeManifestBlobUrl = URL.createObjectURL(
-        new Blob([JSON.stringify(dynamicManifest)], { type: 'application/manifest+json' }),
-      );
-      manifestLink.href = activeManifestBlobUrl;
-    } catch {
-      // ignore
-    }
-  }
+  // El manifiesto de la PWA es el fichero fijo manifest.webmanifest: los navegadores no instalan bien la app
+  // con un manifiesto generado al vuelo (blob:), así que el logo elegido cambia el icono de la pestaña, no el de la app.
 }
 
 export function saveAppearance(patch: Partial<BrandAppearanceState>): BrandAppearanceState {

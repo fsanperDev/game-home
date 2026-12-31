@@ -1,6 +1,12 @@
 # Game Home · Salón de juegos
 
 Juegos de mesa para jugar en el móvil, el PC o la tele, contra amigos o contra la CPU, sin conexión.
+
+**Se instala como app (PWA).** En Chrome, Edge o Android: **Ajustes › Pantalla › Instalar la app** (o el menú del navegador).
+En iPhone/iPad: Safari › Compartir › *Añadir a pantalla de inicio*. Al abrirla una vez con internet se guarda entera
+(todos los juegos) y funciona sin conexión. Cuando se publica una versión nueva sale un aviso con **Actualizar**:
+no se recarga sola en mitad de una partida. La compilación escribe en `dist/sw.js` la lista de ficheros y una versión
+única, así que no hay que tocar nada a mano al publicar.
 Cada juego es **editable**: cambias sus cartas, dados, fichas y tapete arrastrando tus propias imágenes.
 
 Web: <https://fsanperdev.github.io/game-home/> (se instala como app desde el navegador).

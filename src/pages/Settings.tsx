@@ -20,6 +20,7 @@ import { toast } from 'sonner';
 import { PageHeader } from '../components/AppShell';
 import { CloudSyncSettings } from '../components/CloudSyncSettings';
 import { DiagnosticLogsSettings } from '../components/DiagnosticLogsSettings';
+import { PwaInstallCard } from '../components/PwaUi';
 import { DisplaySettings } from '../components/DisplaySettings';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { PlayerFormDialog } from '../components/PlayerFormDialog';
@@ -578,7 +579,12 @@ export default function Settings() {
       />
       {tab === 'jugadores' && <PlayersTab viewOnly={viewOnly} />}
       {tab === 'temas' && (viewOnly ? <ViewOnlyLockedNotice sectionName="Temas y Logo" /> : <ThemeLogoSettings />)}
-      {tab === 'pantalla' && <DisplaySettings />}
+      {tab === 'pantalla' && (
+        <div className="space-y-4">
+          <PwaInstallCard />
+          <DisplaySettings />
+        </div>
+      )}
       {tab === 'nube' && (viewOnly ? <ViewOnlyLockedNotice sectionName="Configuración de Nube" /> : <CloudSyncSettings />)}
       {tab === 'voz' && (viewOnly ? <ViewOnlyLockedNotice sectionName="Comandos de Voz" /> : <VoiceSettings />)}
       {tab === 'partidas' && <MatchesTab viewOnly={viewOnly} />}

@@ -4,6 +4,8 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import App from './App';
+import { PwaUpdateBanner } from './components/PwaUi';
+import { initPwa } from './lib/pwa';
 import { ConfirmProvider } from './components/ui/Confirm';
 import './index.css';
 import { applyAppearanceToDom } from './lib/themes';
@@ -20,24 +22,8 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 5_000, refetchOnWindowFocus: true, retry: 1 } },
 });
 
-// Registro del Service Worker PWA en producción (GitHub Pages / preview)
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
-  window.addEventListener('load', () => {
-    const swUrl = `${import.meta.env.BASE_URL}sw.js`;
-    const hadController = Boolean(navigator.serviceWorker.controller);
-    let refreshing = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (hadController && !refreshing) {
-        refreshing = true;
-        window.location.reload();
-      }
-    });
-    navigator.serviceWorker
-      .register(swUrl, { updateViaCache: 'none' })
-      .then((reg) => reg.update())
-      .catch(() => {});
-  });
-}
+// PWA: Service Worker (sin conexión), aviso de versión nueva e instalación.
+initPwa();
 
 // Arranque 100 % local en IndexedDB antes de montar React
 const local = await createLocalApi();
@@ -63,6 +49,7 @@ createRoot(document.getElementById('root')!).render(
       <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '') || '/'}>
         <ConfirmProvider>
           <App />
+          <PwaUpdateBanner />
           <Toaster
             theme="dark"
             position="bottom-right"
