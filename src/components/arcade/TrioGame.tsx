@@ -3,7 +3,7 @@ import { motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 import { clearArcadeSession, loadArcadeSession, saveArcadeSession, TRIO_COLORS } from '../../lib/arcadeStore';
 import { haptic, playVictorySound } from '../../lib/sound';
-import { cpuDelay } from '../../lib/cpuSpeed';
+import { clearCpuTimeout, cpuTimeout, cpuDelay, getCpuSpeed } from '../../lib/cpuSpeed';
 import { cn } from '../../lib/utils';
 import {
   CONNECTIONS,
@@ -173,23 +173,23 @@ export function TrioGame({ customCover, onBackToLobby }: { customCover?: string 
     if (game.phase === 'swap') {
       const cpuPending = swapPending(game).filter((p) => seatOf(p)?.isCpu);
       if (!cpuPending.length) return;
-      const t = setTimeout(() => setGame((g) => (g ? cpuPending.reduce((acc, p) => chooseSwap(acc, p, cpuSwapPick(acc, p), names), g) : g)), cpuDelay(500));
-      return () => clearTimeout(t);
+      const t = cpuTimeout(() => setGame((g) => (g ? cpuPending.reduce((acc, p) => chooseSwap(acc, p, cpuSwapPick(acc, p), names), g) : g)), 500);
+      return () => clearCpuTimeout(t);
     }
     if (game.phase === 'turnEnd') {
       // Si el turno era de la CPU, las cartas se quedan a la vista un momento y sigue sola.
       if (!seatOf(currentPlayer(game))?.isCpu) return;
-      const t = setTimeout(() => setGame((g) => (g ? nextTurn(g, forget(g)) : g)), cpuDelay(3200));
-      return () => clearTimeout(t);
+      const t = cpuTimeout(() => setGame((g) => (g ? nextTurn(g, forget(g)) : g)), 3200);
+      return () => clearCpuTimeout(t);
     }
     if (game.phase !== 'play' || !seatOf(currentPlayer(game))?.isCpu) return;
-    const t = setTimeout(() => {
+    const t = cpuTimeout(() => {
       const src = cpuReveal(game);
       if (!src) return;
       playSoftDiceOrCardSound(soundOn, 'card');
       setGame((g) => (g ? reveal(g, src, names) : g));
-    }, cpuDelay(900));
-    return () => clearTimeout(t);
+    }, 900);
+    return () => clearCpuTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, game, names, soundOn]);
 
@@ -446,7 +446,7 @@ export function TrioGame({ customCover, onBackToLobby }: { customCover?: string 
                   </motion.div>
                 ))}
               </div>
-              {game.phase === 'turnEnd' && last && seatOf(last.pid).isCpu && (
+              {game.phase === 'turnEnd' && last && seatOf(last.pid).isCpu && getCpuSpeed() !== 'manual' && (
                 <div className="flex items-center gap-2">
                   <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/10">
                     <motion.div key={`${game.turn}-${last.cards.length}`} className="h-full bg-cyan-400/70" initial={{ width: '0%' }} animate={{ width: '100%' }} transition={{ duration: cpuDelay(3200) / 1000, ease: 'linear' }} />

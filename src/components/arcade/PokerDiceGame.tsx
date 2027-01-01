@@ -1,5 +1,5 @@
 import { ArrowRight, Bot, Check, Dices, Flame, Lock, Sparkles, Trophy } from 'lucide-react';
-import { cpuDelay } from '../../lib/cpuSpeed';
+import { clearCpuTimeout, cpuTimeout } from '../../lib/cpuSpeed';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
@@ -524,7 +524,7 @@ export function PokerDiceGame({
     const lvl = currentSeat.cpuLevel ?? 'expert';
     const lockedSet = new Set<number>(lockedHoldIds);
 
-    const timer = setTimeout(() => {
+    const timer = cpuTimeout(() => {
       if (rollsUsed === 0) {
         setCpuActionText(`${currentSeat.name} lanza los 5 dados (1ª tirada)…`);
         rollHumanOrCpuDice(new Set(), null);
@@ -586,9 +586,9 @@ export function PokerDiceGame({
         );
         setPendingResolution({ face: pick.face, totalCount: pick.totalCount });
       }
-    }, cpuDelay(820));
+    }, 820);
 
-    return () => clearTimeout(timer);
+    return () => clearCpuTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, currentSeat?.id, rollsUsed, rolling, dice, committedTurnFace, bankedDiceCount, pendingResolution]);
 

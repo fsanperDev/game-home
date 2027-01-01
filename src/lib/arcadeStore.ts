@@ -541,7 +541,7 @@ export const ARCADE_UNIQUE_CARDS: Record<ArcadeCardGameId, ArcadeUniqueCardSlot[
     { key: 'whale', label: 'Ballena Blanca', group: 'Expansión', defaultColor: '#e2e8f0', badgeText: '🐋' },
   ],
   friegas: [
-    ...[1, 2, 3, 4, 5, 6, 7].map((n) => ({ key: `dish-${n}`, label: `Cacharro ${n}`, group: 'Cacharros', defaultColor: ['#f472b6', '#38bdf8', '#4ade80', '#facc15', '#fb923c', '#a78bfa', '#f87171'][n - 1], badgeText: String(n) })),
+    ...[1, 2, 3, 4, 5, 6].map((n) => ({ key: `dish-${n}`, label: `Cacharro ${n}`, group: 'Cacharros', defaultColor: ['#f472b6', '#38bdf8', '#4ade80', '#facc15', '#fb923c', '#a78bfa'][n - 1], badgeText: String(n) })),
     { key: 'skip', label: 'Paso de fregar', group: 'Especiales', defaultColor: '#0ea5e9', badgeText: '🙅' },
     { key: 'landlord', label: 'Viene el casero', group: 'Especiales', defaultColor: '#7c3aed', badgeText: '🏠' },
     { key: 'visitors', label: 'Tenemos visita', group: 'Especiales', defaultColor: '#db2777', badgeText: '🛎' },
@@ -659,6 +659,34 @@ const CARD_IMAGES_STORAGE_KEY = 'gamehome.arcade.card_images.v1';
 const SESSION_PREFIX = 'gamehome.arcade.session.v1.';
 export const ARCADE_STORE_EVENT = 'gamehome:arcade-store';
 
+/**
+ * Portadas, opciones e imágenes de cartas: la copia buena está en la base de datos del dispositivo.
+ * Se guarda también en memoria (y en localStorage como respaldo), para que un localStorage lleno
+ * no deje una versión vieja ni se pierdan imágenes al recargar.
+ */
+const stored = new Map<string, string>();
+function readStored(key: string): string | null {
+  if (stored.has(key)) return stored.get(key)!;
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+function writeStored(key: string, json: string) {
+  stored.set(key, json);
+  try {
+    localStorage.setItem(key, json);
+  } catch {
+    // localStorage lleno: no pasa nada, la copia buena es la de la base de datos.
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
 function emitArcadeStoreChanged() {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new Event(ARCADE_STORE_EVENT));
@@ -667,7 +695,7 @@ function emitArcadeStoreChanged() {
 
 export function loadArcadeCustomCovers(): Partial<Record<ArcadeGameId, string>> {
   try {
-    const raw = localStorage.getItem(COVERS_STORAGE_KEY);
+    const raw = readStored(COVERS_STORAGE_KEY);
     if (!raw) return {};
     const parsed = JSON.parse(raw);
     return parsed && typeof parsed === 'object' ? (parsed as Partial<Record<ArcadeGameId, string>>) : {};
@@ -683,7 +711,7 @@ export async function saveArcadeCustomCover(gameId: ArcadeGameId, imageUrlOrData
   else cur[gameId] = imageUrlOrData;
   const json = JSON.stringify(cur);
   try {
-    localStorage.setItem(COVERS_STORAGE_KEY, json);
+    writeStored(COVERS_STORAGE_KEY, json);
   } catch {
     // ignore
   }
@@ -698,7 +726,7 @@ export async function saveArcadeCustomCover(gameId: ArcadeGameId, imageUrlOrData
 export function loadAllArcadeConfigs(): Record<ArcadeGameId, ArcadeGameConfig> {
   const out = { ...DEFAULT_ARCADE_CONFIGS };
   try {
-    const raw = localStorage.getItem(CONFIGS_STORAGE_KEY);
+    const raw = readStored(CONFIGS_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<Record<ArcadeGameId, ArcadeGameConfig>>;
       for (const k of Object.keys(DEFAULT_ARCADE_CONFIGS) as ArcadeGameId[]) {
@@ -728,7 +756,7 @@ export async function saveArcadeGameConfig(gameId: ArcadeGameId, patch: Partial<
   all[gameId] = next;
   const json = JSON.stringify(all);
   try {
-    localStorage.setItem(CONFIGS_STORAGE_KEY, json);
+    writeStored(CONFIGS_STORAGE_KEY, json);
   } catch {
     // ignore
   }
@@ -747,7 +775,7 @@ export async function resetArcadeGameConfig(gameId: ArcadeGameId): Promise<Arcad
   all[gameId] = { ...DEFAULT_ARCADE_CONFIGS[gameId], customRules: null };
   const json = JSON.stringify(all);
   try {
-    localStorage.setItem(CONFIGS_STORAGE_KEY, json);
+    writeStored(CONFIGS_STORAGE_KEY, json);
   } catch {
     // ignore
   }
@@ -765,7 +793,7 @@ export type ArcadeCardImagesMap = Partial<Record<ArcadeGameId, Record<string, st
 
 export function loadAllArcadeCardImages(): ArcadeCardImagesMap {
   try {
-    const raw = localStorage.getItem(CARD_IMAGES_STORAGE_KEY);
+    const raw = readStored(CARD_IMAGES_STORAGE_KEY);
     if (!raw) return {};
     const parsed = JSON.parse(raw);
     return parsed && typeof parsed === 'object' ? (parsed as ArcadeCardImagesMap) : {};
@@ -791,7 +819,7 @@ export async function saveGameCardImage(
   all[gameId] = curGame;
   const json = JSON.stringify(all);
   try {
-    localStorage.setItem(CARD_IMAGES_STORAGE_KEY, json);
+    writeStored(CARD_IMAGES_STORAGE_KEY, json);
   } catch {
     // ignore
   }
@@ -808,9 +836,7 @@ export async function hydrateArcadeCoversFromDb(): Promise<void> {
   try {
     for (const key of [COVERS_STORAGE_KEY, CONFIGS_STORAGE_KEY, CARD_IMAGES_STORAGE_KEY]) {
       const dbVal = await api.settings.get(key);
-      if (dbVal && !localStorage.getItem(key)) {
-        localStorage.setItem(key, dbVal);
-      }
+      if (dbVal) writeStored(key, dbVal);
     }
     emitArcadeStoreChanged();
   } catch {
@@ -901,6 +927,9 @@ export function saveArcadeSession<T>(gameId: ArcadeGameId, label: string, player
       state,
     };
     localStorage.setItem(slotKey(gameId, slot), JSON.stringify(env));
+    // Partida en curso en esta pestaña: si el juego se vuelve a montar (p. ej. al girar la pantalla,
+    // que cambia el diseño), se sigue donde estaba en vez de volver a la pantalla de inicio.
+    globalThis.sessionStorage?.setItem(AUTO_RESUME_KEY + gameId, slot);
   } catch {
     // ignore quota
   }

@@ -8,14 +8,14 @@ import { UnoAttackGame } from '../components/arcade/UnoAttackGame';
 import { NoMercyGame } from '../components/arcade/NoMercyGame';
 import { VirusGame } from '../components/arcade/VirusGame';
 import { GalaxyGame } from '../components/arcade/GalaxyGame';
-import { BookOpen, Clock, Gamepad2, Layers, Pencil, Play, Search, SlidersHorizontal, Sparkles, Trash2, Users, X } from 'lucide-react';
+import { BookOpen, Clock, Gamepad2, Layers, Play, Search, SlidersHorizontal, Sparkles, Trash2, Users, X } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { PageHeader } from '../components/AppShell';
-import { ArcadeCoverEditorModal, SalonGameCover } from '../components/ArcadeVisuals3D';
+import { SalonGameCover } from '../components/ArcadeVisuals3D';
 import { SieteMediaArcadeGame, SkyjoArcadeGame } from '../components/arcade/ArcadeCardGames';
 import { Flip7Game } from '../components/arcade/Flip7Game';
 import { ArcadeGameSettingsDialog, ArcadeRulesSheet } from '../components/arcade/ArcadeRulesAndSettingsModal';
@@ -88,7 +88,6 @@ export default function PlayDicePage() {
     listAllActiveArcadeSessions(),
   );
   const [viewOnly] = useViewOnlyMode();
-  const [editingCoverFor, setEditingCoverFor] = useState<ArcadeGameId | null>(null);
   const [viewingRulesFor, setViewingRulesFor] = useState<ArcadeGameId | null>(null);
   const [settingsFor, setSettingsFor] = useState<{ id: ArcadeGameId; tab: 'options' | 'rules' | 'cards' } | null>(null);
   const [query, setQuery] = useState('');
@@ -357,20 +356,6 @@ export default function PlayDicePage() {
                       {playsOf(g)} {playsOf(g) === 1 ? 'partida' : 'partidas'}
                     </span>
                   )}
-                  {!viewOnly && (
-                    <button
-                      type="button"
-                      title={`Cambiar imagen o icono de ${g.title}`}
-                      aria-label={`Editar icono de ${g.title}`}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setEditingCoverFor(g.id);
-                      }}
-                      className="absolute top-2 right-2 z-20 flex size-7 items-center justify-center rounded-full border border-white/25 bg-zinc-900/90 text-zinc-200 shadow-md transition-transform hover:scale-110 hover:bg-violet-600 hover:text-white"
-                    >
-                      <Pencil className="size-3.5" />
-                    </button>
-                  )}
                 </div>
 
                 <div className="flex flex-1 flex-col justify-between px-4 pb-4">
@@ -439,18 +424,6 @@ export default function PlayDicePage() {
         </div>
       </section>
 
-      {editingCoverFor && (
-        <ArcadeCoverEditorModal
-          open
-          gameId={editingCoverFor}
-          currentCustomSrc={customCovers[editingCoverFor] ?? null}
-          catalogDuration={(() => {
-            const g = ARCADE_GAMES.find((x) => x.id === editingCoverFor);
-            return g ? (catalogOf(g)?.duration_text ?? null) : null;
-          })()}
-          onClose={() => setEditingCoverFor(null)}
-        />
-      )}
 
       <ArcadeRulesSheet
         gameId={viewingRulesFor}

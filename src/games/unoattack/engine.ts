@@ -77,6 +77,16 @@ export interface Launcher {
   maxCards: number;
 }
 
+export interface Press {
+  pid: string;
+  total: number;
+  /** Cartas que salieron en cada pulsación hecha. */
+  results: number[];
+  reason: string;
+  /** Después: pasar al siguiente (1), saltar uno (2), seguir quien jugó (0) o no tocar el turno (null). */
+  then: 0 | 1 | 2 | null;
+}
+
 export interface UState {
   order: string[];
   hands: Record<string, UCard[]>;
@@ -97,8 +107,10 @@ export interface UState {
   handWinner?: string;
   handPoints?: number;
   log: string[];
-  /** Último manotazo, para enseñarlo: quién, cuántas pulsaciones y cuántas cartas salieron. */
-  lastHit?: { pid: string; presses: number; cards: number };
+  /** Pulsaciones pendientes: quién tiene que darle al lanzador, cuántas veces y qué pasa después. */
+  press: Press | null;
+  /** Último manotazo terminado, para enseñarlo: quién, cartas que salieron en cada pulsación y por qué. */
+  lastHit?: { pid: string; results: number[]; reason: string };
   opts: { customCards: number; launcher: Launcher };
   hand: number;
 }
@@ -117,13 +129,23 @@ const at = (s: UState, i: number) => ((i % n(s)) + n(s)) % n(s);
 const step = (s: UState, k = 1) => at(s, s.turn + s.dir * k);
 export const currentPlayer = (s: UState) => s.order[s.turn];
 
-/** Pulsa el lanzador `presses` veces: cada vez puede disparar entre 1 y maxCards cartas. */
-function hit(s: UState, pid: string, presses: number, rnd: () => number, names: Record<string, string>): UState {
+/** Alguien tiene que pulsar el lanzador `presses` veces (lo hace él, con el botón). */
+function requirePress(s: UState, pid: string, presses: number, then: Press['then'], reason: string, names: Record<string, string>): UState {
+  return {
+    ...s,
+    press: { pid, total: presses, results: [], reason, then },
+    log: [...s.log, `${names[pid] ?? pid} tiene que pulsar el lanzador ${presses === 1 ? 'una vez' : `${presses} veces`} (${reason}).`],
+  };
+}
+
+/** Una pulsación del lanzador: puede disparar entre 1 y maxCards cartas, o ninguna. */
+export function pressLauncher(s: UState, pid: string, rnd = Math.random, names: Record<string, string> = {}): UState {
+  const pr = s.press;
+  if (!pr || pr.pid !== pid || s.phase !== 'play') return s;
   let launcher = [...s.launcher];
   let discard = [...s.discard];
   const got: UCard[] = [];
-  for (let k = 0; k < presses; k++) {
-    if (rnd() >= s.opts.launcher.chance) continue;
+  if (rnd() < s.opts.launcher.chance) {
     const count = 1 + Math.floor(rnd() * Math.max(1, s.opts.launcher.maxCards));
     for (let c = 0; c < count; c++) {
       if (!launcher.length) {
@@ -136,29 +158,39 @@ function hit(s: UState, pid: string, presses: number, rnd: () => number, names: 
       got.push(launcher.shift()!);
     }
   }
+  const results = [...pr.results, got.length];
   const nm = names[pid] ?? pid;
-  return {
+  let st: UState = {
     ...s,
     launcher,
     discard,
     hands: { ...s.hands, [pid]: [...s.hands[pid], ...got] },
     saidUno: got.length ? { ...s.saidUno, [pid]: false } : s.saidUno,
-    lastHit: { pid, presses, cards: got.length },
-    log: [...s.log, `${nm} da ${presses === 1 ? 'un manotazo' : `${presses} manotazos`} al lanzador: ${got.length ? `salen ${got.length} ${got.length === 1 ? 'carta' : 'cartas'}` : 'no sale nada'}.`],
+    press: { ...pr, results },
+    log: [...s.log, `${nm} pulsa el lanzador (${results.length}/${pr.total}): ${got.length ? `salen ${got.length} ${got.length === 1 ? 'carta' : 'cartas'}` : 'no sale nada'}.`],
   };
+  if (results.length < pr.total) return st;
+  st = { ...st, press: null, lastHit: { pid, results, reason: pr.reason } };
+  if (pr.then === null || pr.then === 0) return st;
+  return { ...st, turn: step(st, pr.then) };
+}
+
+/** La CPU (o quien sea) hace todas las pulsaciones que le quedan. */
+export function pressAll(s: UState, pid: string, rnd = Math.random, names: Record<string, string> = {}): UState {
+  let st = s;
+  for (let k = 0; k < 20 && st.press?.pid === pid; k++) st = pressLauncher(st, pid, rnd, names);
+  return st;
 }
 
 /** Aplica el efecto de la primera carta que se voltea. */
-function applyFirstCard(s: UState, rnd: () => number, names: Record<string, string>): UState {
+function applyFirstCard(s: UState, _rnd: () => number, names: Record<string, string>): UState {
   const top = s.discard[s.discard.length - 1];
   const left = at(s, s.dealer + 1);
-  let st: UState = { ...s, turn: left, dir: 1 };
+  const st: UState = { ...s, turn: left, dir: 1 };
   if (top.kind === 'reverse') return { ...st, dir: -1, turn: s.dealer };
   if (top.kind === 'skip') return { ...st, turn: at(st, left + 1) };
-  if (top.kind === 'hit2' || top.kind === 'hit4') {
-    st = hit(st, st.order[left], top.kind === 'hit2' ? 2 : 4, rnd, names);
-    return { ...st, turn: at(st, left + 1) };
-  }
+  // Doble o cuádruple manotazo al empezar: pulsa el primero y pierde el turno.
+  if (top.kind === 'hit2' || top.kind === 'hit4') return requirePress(st, st.order[left], top.kind === 'hit2' ? 2 : 4, 1, `primera carta: ${KIND_LABEL[top.kind]}`, names);
   if (isWild(top)) return { ...st, choose: { pid: st.order[left], card: top, attack: false } };
   return st;
 }
@@ -178,6 +210,7 @@ function deal(s: UState, rnd: () => number, names: Record<string, string>): USta
     unoPending: null,
     saidUno: {},
     choose: null,
+    press: null,
     phase: 'play',
     handWinner: undefined,
     handPoints: undefined,
@@ -201,6 +234,7 @@ export function newGame(order: string[], opts: { customCards: number; launcher: 
     unoPending: null,
     saidUno: {},
     choose: null,
+    press: null,
     scores: Object.fromEntries(order.map((p) => [p, 0])),
     target: opts.target ?? 500,
     phase: 'play',
@@ -240,11 +274,10 @@ export function sayUno(s: UState, pid: string): UState {
 }
 
 /** Otro jugador pilla a quien no ha dicho UNO: pulsa 2 veces. */
-export function catchUno(s: UState, by: string, rnd = Math.random, names: Record<string, string> = {}): UState {
+export function catchUno(s: UState, by: string, _rnd = Math.random, names: Record<string, string> = {}): UState {
   const p = s.unoPending;
-  if (!p || p === by || s.hands[p].length !== 1) return s;
-  const next = hit({ ...s, unoPending: null, log: [...s.log, `${names[by] ?? by} pilla a ${names[p] ?? p} sin decir «UNO».`] }, p, 2, rnd, names);
-  return next;
+  if (!p || p === by || s.hands[p].length !== 1 || s.press) return s;
+  return requirePress({ ...s, unoPending: null, log: [...s.log, `${names[by] ?? by} pilla a ${names[p] ?? p} sin decir «UNO».`] }, p, 2, null, 'no dijo UNO', names);
 }
 
 /** Efecto de una carta de color tras jugarla (y a quién le toca después). */
@@ -263,15 +296,16 @@ function resolveAfter(s: UState, pid: string, card: UCard, rnd: () => number, na
     case 'hit2':
     case 'hit4': {
       const victim = st.order[step(st)];
-      st = hit(st, victim, card.kind === 'hit2' ? 2 : 4, rnd, names);
-      if (two) return st; // vuelve a tocarle a quien la jugó
-      return advance(st, 2);
+      // Pulsa el siguiente y pierde el turno; con 2 jugadores vuelve a tocarle a quien la jugó.
+      return requirePress(st, victim, card.kind === 'hit2' ? 2 : 4, two ? 0 : 2, KIND_LABEL[card.kind], names);
     }
     case 'attack': {
       const victim = attackTarget ?? st.order[step(st)];
-      st = hit(st, victim, 2, rnd, names);
-      if (st.hands[pid].length === 0) return endHand(st, pid, names);
-      return advance(st);
+      if (st.hands[pid].length === 0) {
+        // Si es la última carta, el ataque se hace antes de acabar la mano.
+        return endHand(pressAll(requirePress(st, victim, 2, null, 'comodín de ataque', names), victim, rnd, names), pid, names);
+      }
+      return requirePress(st, victim, 2, 1, 'comodín de ataque', names);
     }
     default:
       return advance(st);
@@ -279,7 +313,7 @@ function resolveAfter(s: UState, pid: string, card: UCard, rnd: () => number, na
 }
 
 export function play(s: UState, pid: string, uid: string, rnd = Math.random, names: Record<string, string> = {}): UState {
-  if (s.phase !== 'play' || s.choose || currentPlayer(s) !== pid) return s;
+  if (s.phase !== 'play' || s.choose || s.press || currentPlayer(s) !== pid) return s;
   const card = s.hands[pid].find((c) => c.uid === uid);
   if (!card || !canPlay(s, card)) return s;
   let hand = s.hands[pid].filter((c) => c.uid !== uid);
@@ -296,7 +330,6 @@ export function play(s: UState, pid: string, uid: string, rnd = Math.random, nam
     hands: { ...s.hands, [pid]: hand },
     discard: [...s.discard, ...placed],
     color: card.color ?? s.color,
-    lastHit: undefined,
     unoPending: hand.length === 1 && !s.saidUno[pid] ? pid : null,
     log: [...s.log, `${nm} baja ${label(card)}${placed.length > 1 ? ` y ${placed.length - 1} cartas más de ese color` : ''}.`],
   };
@@ -309,7 +342,7 @@ export function play(s: UState, pid: string, uid: string, rnd = Math.random, nam
 export function chooseColor(s: UState, pid: string, color: UColor, target?: string, rnd = Math.random, names: Record<string, string> = {}): UState {
   if (!s.choose || s.choose.pid !== pid) return s;
   const { card } = s.choose;
-  const st: UState = { ...s, color, choose: null, log: [...s.log, `${names[pid] ?? pid} elige el color ${COLOR_LABEL[color]}.`] };
+  const st: UState = { ...s, color, choose: null, lastHit: undefined, log: [...s.log, `${names[pid] ?? pid} elige el color ${COLOR_LABEL[color]}.`] };
   // Comodín al voltear la primera carta: el jugador elige y juega él.
   if (s.discard.length === 1 && s.discard[0].uid === card.uid) return st;
   if (card.kind === 'attack') {
@@ -319,11 +352,11 @@ export function chooseColor(s: UState, pid: string, color: UColor, target?: stri
   return resolveAfter(st, pid, card, rnd, names);
 }
 
-/** Manotazo voluntario o por no tener carta: pulsa una vez y se acaba el turno. */
-export function slap(s: UState, pid: string, rnd = Math.random, names: Record<string, string> = {}): UState {
-  if (s.phase !== 'play' || s.choose || currentPlayer(s) !== pid) return s;
-  const st = hit({ ...s, unoPending: null }, pid, 1, rnd, names);
-  return advance(st);
+/** Manotazo voluntario o por no tener carta: una pulsación y se acaba el turno. */
+export function slap(s: UState, pid: string, _rnd = Math.random, names: Record<string, string> = {}): UState {
+  if (s.phase !== 'play' || s.choose || s.press || currentPlayer(s) !== pid) return s;
+  const can = s.hands[pid].some((c) => canPlay(s, c));
+  return requirePress({ ...s, unoPending: null }, pid, 1, 1, can ? 'pasa' : 'no tiene carta', names);
 }
 
 export function nextHand(s: UState, rnd = Math.random, names: Record<string, string> = {}): UState {

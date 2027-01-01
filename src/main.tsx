@@ -17,6 +17,9 @@ import { initAutomaticCloudSync } from './lib/cloudSync';
 import { setBackup } from './lib/local/backup';
 import { createLocalApi } from './lib/local/localApi';
 import { hydrateKits } from './lib/kit/store';
+import { hydrateArcadeCoversFromDb } from './lib/arcadeStore';
+import { STORAGE_ERROR_EVENT } from './lib/local/localRepo';
+import { toast } from 'sonner';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 5_000, refetchOnWindowFocus: true, retry: 1 } },
@@ -30,10 +33,29 @@ const local = await createLocalApi();
 setApi(local);
 setBackup(local.backup);
 await hydrateKits();
+await hydrateArcadeCoversFromDb();
 initAutomaticCloudSync(async () => {
   window.dispatchEvent(new Event(VOICE_CONFIG_EVENT));
   await hydrateKits();
+  await hydrateArcadeCoversFromDb();
   await queryClient.resetQueries();
+});
+
+// Almacenamiento persistente: sin él, el navegador puede borrar los datos (y las imágenes subidas)
+// cuando le falta espacio o tras días sin abrir la app (Safari).
+try {
+  void navigator.storage?.persisted?.().then((p) => (p ? true : navigator.storage.persist?.()));
+} catch {
+  /* no disponible */
+}
+
+// Si algo no se puede guardar en el dispositivo, se avisa (antes se perdía sin decir nada).
+let lastStorageWarn = 0;
+window.addEventListener(STORAGE_ERROR_EVENT, (e) => {
+  if (Date.now() - lastStorageWarn < 8000) return;
+  lastStorageWarn = Date.now();
+  const quota = (e as CustomEvent).detail === 'quota';
+  toast.error(quota ? 'No queda espacio en el dispositivo: lo último no se ha guardado. Libera espacio en Ajustes › Espacio DB.' : 'No se ha podido guardar en el dispositivo. Vuelve a intentarlo.');
 });
 
 // La configuración de IA ya no existe: se borran las claves que pudieran quedar de versiones anteriores.

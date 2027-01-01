@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildDeck, canPlay, chooseColor, cpuAttackTarget, cpuColor, cpuTurn, currentPlayer, newGame, nextHand, play, points, sayUno, slap, type UCard, type UState } from './engine';
+import { buildDeck, canPlay, chooseColor, pressAll, pressLauncher, cpuAttackTarget, cpuColor, cpuTurn, currentPlayer, newGame, nextHand, play, points, sayUno, slap, type UCard, type UState } from './engine';
 
 const seeded = (seed = 7) => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const L = { chance: 0.3, maxCards: 4 };
@@ -24,15 +24,30 @@ describe('UNO Attack!', () => {
   });
   it('Tira un color baja todas las cartas de ese color', () => {
     let g: UState = newGame(['a', 'b', 'c'], { customCards: 0, launcher: L }, seeded());
-    g = { ...g, turn: 0, choose: null, discard: [{ uid: 't', kind: 'num', color: 'yellow', n: 7 }], color: 'yellow', hands: { ...g.hands, a: [{ uid: 'd', kind: 'discard', color: 'yellow' }, { uid: 'y1', kind: 'num', color: 'yellow', n: 1 }, { uid: 'y2', kind: 'num', color: 'yellow', n: 2 }, { uid: 'r', kind: 'num', color: 'red', n: 2 }] } };
+    g = { ...g, turn: 0, choose: null, press: null, discard: [{ uid: 't', kind: 'num', color: 'yellow', n: 7 }], color: 'yellow', hands: { ...g.hands, a: [{ uid: 'd', kind: 'discard', color: 'yellow' }, { uid: 'y1', kind: 'num', color: 'yellow', n: 1 }, { uid: 'y2', kind: 'num', color: 'yellow', n: 2 }, { uid: 'r', kind: 'num', color: 'red', n: 2 }] } };
     g = play(g, 'a', 'd');
     expect(g.hands.a.map((c) => c.uid)).toEqual(['r']);
     expect(g.discard[g.discard.length - 1].uid).toBe('d');
     expect(currentPlayer(g)).toBe('b');
   });
+  it('Doble manotazo: el siguiente pulsa 2 veces él mismo y pierde el turno', () => {
+    let g: UState = newGame(['a', 'b', 'c'], { customCards: 0, launcher: { chance: 1, maxCards: 1 } }, seeded());
+    g = { ...g, turn: 0, choose: null, press: null, discard: [{ uid: 't', kind: 'num', color: 'red', n: 7 }], color: 'red', hands: { ...g.hands, a: [{ uid: 'h', kind: 'hit2', color: 'red' }, { uid: 'z', kind: 'num', color: 'red', n: 1 }] } };
+    const before = g.hands.b.length;
+    g = play(g, 'a', 'h');
+    expect(g.press).toMatchObject({ pid: 'b', total: 2 });
+    expect(play(g, 'b', g.hands.b[0].uid)).toBe(g); // no se puede jugar mientras tanto
+    g = pressLauncher(g, 'b');
+    expect(g.press?.results).toEqual([1]);
+    g = pressLauncher(g, 'b');
+    expect(g.press).toBeNull();
+    expect(g.hands.b.length).toBe(before + 2);
+    expect(g.lastHit?.results).toEqual([1, 1]);
+    expect(currentPlayer(g)).toBe('c');
+  });
   it('2 jugadores: con Salta vuelves a jugar', () => {
     let g: UState = newGame(['a', 'b'], { customCards: 0, launcher: L }, seeded());
-    g = { ...g, turn: 0, choose: null, discard: [{ uid: 't', kind: 'num', color: 'red', n: 7 }], color: 'red', hands: { ...g.hands, a: [{ uid: 's', kind: 'skip', color: 'red' }, { uid: 'z', kind: 'num', color: 'red', n: 1 }] } };
+    g = { ...g, turn: 0, choose: null, press: null, discard: [{ uid: 't', kind: 'num', color: 'red', n: 7 }], color: 'red', hands: { ...g.hands, a: [{ uid: 's', kind: 'skip', color: 'red' }, { uid: 'z', kind: 'num', color: 'red', n: 1 }] } };
     g = play(g, 'a', 's');
     expect(currentPlayer(g)).toBe('a');
   });
@@ -44,6 +59,7 @@ describe('UNO Attack!', () => {
       let guard = 0;
       while (g.phase !== 'over' && guard++ < 60000) {
         if (g.phase === 'handEnd') { g = nextHand(g, rnd); continue; }
+        if (g.press) { g = pressAll(g, g.press.pid, rnd); continue; }
         if (g.choose) { const p = g.choose.pid; g = chooseColor(g, p, cpuColor(g, p), cpuAttackTarget(g, p), rnd); continue; }
         const p = currentPlayer(g);
         if (g.hands[p].length === 2) g = sayUno(g, p);

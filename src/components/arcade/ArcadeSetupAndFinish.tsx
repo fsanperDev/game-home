@@ -15,6 +15,7 @@ import {
   Layers,
 } from 'lucide-react';
 import { motion } from 'motion/react';
+import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -120,7 +121,7 @@ export function ArcadeMatchSetupCard({
   customCover,
   savedSummary,
   maxPlayers = 6,
-  minPlayers = 1,
+  minPlayers: minPlayersProp = 1,
   rulesHighlight,
   onBackToLobby,
   onResumeSaved,
@@ -148,6 +149,12 @@ export function ArcadeMatchSetupCard({
     if (onResumeSaved && takeArcadeAutoResume(gameId)) onResumeSaved();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // Mínimo de jugadores: el del juego en el Salón o el de su ficha del catálogo, el mayor
+  // (los juegos de dados y la baraja española comparten ficha y no cuentan).
+  const catalog = useQuery({ queryKey: ['games'], queryFn: () => api.games.list() });
+  const sharedFicha = ['cubilete', 'chinchon'].includes(meta.catalogGameId);
+  const catalogMin = sharedFicha ? 0 : ((catalog.data ?? []).find((x) => x.id === meta.catalogGameId)?.min_players ?? 0);
+  const minPlayers = Math.max(minPlayersProp, Math.min(catalogMin, maxPlayers));
   const listMine = () => listAllActiveArcadeSessions().filter((x) => x.gameId === gameId);
   const [sessions, setSessions] = useState(listMine);
   useEffect(() => {
@@ -192,6 +199,9 @@ export function ArcadeMatchSetupCard({
     setGuestName('');
   }
 
+  const humansPlanned = selectedHumanIds.filter((id) => (savedPlayers ?? []).some((p) => p.id === id)).length + guests.length;
+  const seatsPlanned = Math.min(maxPlayers, humansPlanned + cpuCount);
+  const tooFew = humansPlanned > 0 && seatsPlanned < minPlayers;
   function handleLaunch() {
     const built: ArcadeSeat[] = [];
     for (const pid of selectedHumanIds) {
@@ -466,7 +476,12 @@ export function ArcadeMatchSetupCard({
             </button>
           </div>
 
-          <Button className="h-12 w-full text-base" style={{ background: meta.color }} onClick={handleLaunch}>
+          {tooFew && (
+            <p role="status" className="rounded-xl border border-amber-400/40 bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-200">
+              {meta.title} se juega con al menos {minPlayers} jugadores: faltan {minPlayers - seatsPlanned}. Añade jugadores o rivales CPU.
+            </p>
+          )}
+          <Button className="h-12 w-full text-base" style={{ background: meta.color }} onClick={handleLaunch} disabled={tooFew}>
             <Play className="size-5 fill-current" /> ¡Empezar nueva partida!
           </Button>
         </div>

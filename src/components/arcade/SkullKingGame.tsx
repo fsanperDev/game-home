@@ -1,7 +1,7 @@
 import { Bot, Eye, EyeOff } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { clearArcadeSession, loadArcadeSession, saveArcadeSession } from '../../lib/arcadeStore';
-import { cpuDelay } from '../../lib/cpuSpeed';
+import { clearCpuTimeout, cpuTimeout } from '../../lib/cpuSpeed';
 import { haptic, playVictorySound } from '../../lib/sound';
 import { cn } from '../../lib/utils';
 import {
@@ -139,39 +139,39 @@ export function SkullKingGame({ customCover, onBackToLobby }: { customCover?: st
     if (game.phase === 'bid') {
       const cpus = seats.filter((s) => s.isCpu && game.bids[s.id] === undefined);
       if (cpus.length) {
-        const t = setTimeout(() => setGame((g) => (g ? cpus.reduce((acc, s) => setBid(acc, s.id, cpuBid(acc, s.id)), g) : g)), cpuDelay(400));
-        return () => clearTimeout(t);
+        const t = cpuTimeout(() => setGame((g) => (g ? cpus.reduce((acc, s) => setBid(acc, s.id, cpuBid(acc, s.id)), g) : g)), 400);
+        return () => clearCpuTimeout(t);
       }
       if (allBid(game)) {
-        const t = setTimeout(() => setGame((g) => (g ? revealBids(g, names) : g)), cpuDelay(300));
-        return () => clearTimeout(t);
+        const t = cpuTimeout(() => setGame((g) => (g ? revealBids(g, names) : g)), 300);
+        return () => clearCpuTimeout(t);
       }
       return;
     }
     if (game.phase === 'cannon') {
       const cpus = seats.filter((s) => s.isCpu && game.cannon[s.id] === undefined);
       if (!cpus.length) return;
-      const t = setTimeout(() => setGame((g) => (g ? cpus.reduce((acc, s) => setCannon(acc, s.id, (acc.bids[s.id] ?? 0) <= 1), g) : g)), cpuDelay(400));
-      return () => clearTimeout(t);
+      const t = cpuTimeout(() => setGame((g) => (g ? cpus.reduce((acc, s) => setCannon(acc, s.id, (acc.bids[s.id] ?? 0) <= 1), g) : g)), 400);
+      return () => clearCpuTimeout(t);
     }
     if (game.phase === 'trickEnd') {
       // Si en la baza no hay humanos que tengan que pulsar, sigue sola tras enseñarla.
       if (humans.length) return;
-      const t = setTimeout(() => setGame((g) => (g ? continueAfterTrick(g) : g)), cpuDelay(2600));
-      return () => clearTimeout(t);
+      const t = cpuTimeout(() => setGame((g) => (g ? continueAfterTrick(g) : g)), 2600);
+      return () => clearCpuTimeout(t);
     }
     if (game.phase === 'handEnd' && !humans.length) {
-      const t = setTimeout(() => setGame((g) => (g ? nextHand(g) : g)), cpuDelay(2600));
-      return () => clearTimeout(t);
+      const t = cpuTimeout(() => setGame((g) => (g ? nextHand(g) : g)), 2600);
+      return () => clearCpuTimeout(t);
     }
     const p = currentPlayer(game);
     if (game.phase !== 'play' || !p || !isCpu(p)) return;
-    const t = setTimeout(() => {
+    const t = cpuTimeout(() => {
       const m = cpuPlay(game, p);
       playSoftDiceOrCardSound(soundOn, 'card');
       setGame((g) => (g ? play(g, p, m.uid, m.as, names) : g));
-    }, cpuDelay(900));
-    return () => clearTimeout(t);
+    }, 900);
+    return () => clearCpuTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, game, seats, names, soundOn]);
 

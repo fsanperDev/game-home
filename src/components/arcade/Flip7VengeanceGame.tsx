@@ -1,5 +1,5 @@
 import { Bot, Flame, Hand, Layers, Skull } from 'lucide-react';
-import { cpuDelay } from '../../lib/cpuSpeed';
+import { clearCpuTimeout, cpuTimeout } from '../../lib/cpuSpeed';
 import { motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -137,18 +137,18 @@ export function Flip7VengeanceGame({ customCover, onBackToLobby }: { customCover
     const p = game.pending;
     if (p) {
       if (!seatOf(p.chooser)?.isCpu) return;
-      const t = setTimeout(() => setGame((g) => (g ? cpuDecide(g, names) : g)), cpuDelay(900));
-      return () => clearTimeout(t);
+      const t = cpuTimeout(() => setGame((g) => (g ? cpuDecide(g, names) : g)), 900);
+      return () => clearCpuTimeout(t);
     }
     if (!isIdle(game)) return;
     const pid = currentPlayer(game);
     if (!seatOf(pid)?.isCpu) return;
-    const t = setTimeout(() => {
+    const t = cpuTimeout(() => {
       const wants = cpuWantsHit(game, pid);
       if (wants) playSoftDiceOrCardSound(soundOn, 'card');
       setGame((g) => (g ? (wants ? hit(g, names) : stay(g, names)) : g));
-    }, cpuDelay(850));
-    return () => clearTimeout(t);
+    }, 850);
+    return () => clearCpuTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, game, names, soundOn]);
 

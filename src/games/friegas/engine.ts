@@ -49,6 +49,8 @@ export const SPECIAL_LABEL: Record<Special, string> = {
 export const DISH_TOTAL = 54;
 export const MAX_SIDE = 4;
 export const MAX_SUM = 7;
+/** Los cacharros van del 1 al 6. */
+export const MAX_VALUE = 6;
 
 /** Fregadero: posiciones "fila,columna" (pueden ser negativas) → carta. */
 export type Sink = Record<string, FCard>;
@@ -100,7 +102,7 @@ function shuffle<T>(a: T[], rnd = Math.random): T[] {
 /** Comprueba el reparto de valores que indica el jugador: tiene que sumar 54 cartas. */
 export function validDistribution(dist: Record<number, number>): boolean {
   const total = Object.values(dist).reduce((a, b) => a + (b || 0), 0);
-  return total === DISH_TOTAL && Object.entries(dist).every(([v, n]) => Number(v) >= 1 && Number(v) <= MAX_SUM && n >= 0);
+  return total === DISH_TOTAL && Object.entries(dist).every(([v, n]) => Number(v) >= 1 && Number(v) <= MAX_VALUE && n >= 0);
 }
 
 export function buildDeck(dist: Record<number, number>): FCard[] {

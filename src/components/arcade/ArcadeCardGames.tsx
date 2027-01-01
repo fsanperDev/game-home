@@ -1,5 +1,5 @@
 import { Bot, Check, Hand, Layers, Shield, Sparkles } from 'lucide-react';
-import { cpuDelay } from '../../lib/cpuSpeed';
+import { clearCpuTimeout, cpuTimeout } from '../../lib/cpuSpeed';
 import { motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
@@ -304,7 +304,7 @@ export function SkyjoArcadeGame({
 
   useEffect(() => {
     if (phase !== 'playing' || !curSeat?.isCpu) return;
-    const t = setTimeout(() => {
+    const t = cpuTimeout(() => {
       const g = grids[curSeat.id];
       if (!g) return;
 
@@ -343,8 +343,8 @@ export function SkyjoArcadeGame({
         const nextG = g.map((c, i) => (i === targetIdx ? { val: cardToPlay, faceUp: true, removed: false } : c));
         void finishTurnWithGrid(curSeat.id, nextG, g[targetIdx].val, nextD);
       }
-    }, cpuDelay(850));
-    return () => clearTimeout(t);
+    }, 850);
+    return () => clearCpuTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, curSeat?.id, turnIdx]);
 
@@ -807,12 +807,12 @@ export function SieteMediaArcadeGame({
     if (phase !== 'playing' || !curSeat?.isCpu) return;
     const h = hands[curSeat.id];
     if (!h || h.status !== 'playing') return;
-    const t = setTimeout(() => {
+    const t = cpuTimeout(() => {
       const sum = sumHand(h);
       if (sum < 5.5 || (sum === 5.5 && Math.random() < 0.45)) hitCard();
       else standHand();
-    }, cpuDelay(750));
-    return () => clearTimeout(t);
+    }, 750);
+    return () => clearCpuTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, curSeat?.id, turnIdx, hands]);
 

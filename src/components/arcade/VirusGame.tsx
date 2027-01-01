@@ -1,5 +1,5 @@
 import { Bot, Eye, Trash2 } from 'lucide-react';
-import { cpuDelay } from '../../lib/cpuSpeed';
+import { clearCpuTimeout, cpuTimeout } from '../../lib/cpuSpeed';
 import { motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 import { ARCADE_UNIQUE_CARDS, clearArcadeSession, loadArcadeSession, saveArcadeSession } from '../../lib/arcadeStore';
@@ -169,11 +169,11 @@ export function VirusGame({ customCover, onBackToLobby }: { customCover?: string
 
   useEffect(() => {
     if (phase !== 'playing' || !game || game.winner || !turnPid || !seatOf(turnPid)?.isCpu) return;
-    const t = setTimeout(() => {
+    const t = cpuTimeout(() => {
       playSoftDiceOrCardSound(soundOn, 'card');
       setGame((g) => (g ? cpuMove(g, names) : g));
-    }, cpuDelay(950));
-    return () => clearTimeout(t);
+    }, 950);
+    return () => clearCpuTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, game, turnPid, names, soundOn]);
 

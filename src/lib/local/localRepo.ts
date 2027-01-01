@@ -2,6 +2,17 @@ import type { Collection, Repo } from '../../core/repo';
 import type { GameDoc, MatchDoc, PlayerDoc } from '../../engine/types';
 
 const DB_NAME = 'game-home';
+/** Clave con la fecha de cada ajuste (clave → ISO). */
+export const SETTINGS_TS_KEY = '__settings_updated_at';
+export const STORAGE_ERROR_EVENT = 'gamehome:storage-error';
+function reportStorageError(kind: 'quota' | 'write') {
+  try {
+    window.dispatchEvent(new CustomEvent(STORAGE_ERROR_EVENT, { detail: kind }));
+  } catch {
+    /* sin ventana (tests) */
+  }
+}
+
 const STORES = ['games', 'players', 'matches', 'settings'] as const;
 type StoreName = (typeof STORES)[number];
 
@@ -103,7 +114,13 @@ export class LocalRepo implements Repo {
       if (value === null) os.delete(key);
       else os.put(value, key);
       const done: Promise<void> = new Promise((resolve) => {
-        tx.oncomplete = tx.onerror = tx.onabort = () => resolve();
+        tx.oncomplete = () => resolve();
+        tx.onerror = tx.onabort = () => {
+          // Antes el fallo se tragaba en silencio y lo guardado se perdía al recargar (p. ej. sin espacio).
+          console.error('No se pudo guardar en IndexedDB', tx.error);
+          reportStorageError(tx.error?.name === 'QuotaExceededError' ? 'quota' : 'write');
+          resolve();
+        };
       });
       this.pending.add(done);
       void done.then(() => this.pending.delete(done));
@@ -201,10 +218,26 @@ export class LocalRepo implements Repo {
     return v === undefined ? null : (JSON.parse(v) as string | null);
   }
 
+  /** Fecha de cada ajuste, para que la sincronización elija el más reciente clave a clave. */
+  private touchSetting(key: string) {
+    if (key === TOMBSTONES_SETTING_KEY || key === SETTINGS_TS_KEY) return;
+    let map: Record<string, string> = {};
+    try {
+      map = JSON.parse(this.getSetting(SETTINGS_TS_KEY) ?? '{}') as Record<string, string>;
+    } catch {
+      map = {};
+    }
+    map[key] = new Date().toISOString();
+    const v = JSON.stringify(JSON.stringify(map));
+    this.data.settings.set(SETTINGS_TS_KEY, v);
+    this.write('settings', SETTINGS_TS_KEY, v);
+  }
+
   setSetting(key: string, value: string | null, opts?: { silent?: boolean }) {
     const v = JSON.stringify(value);
     this.data.settings.set(key, v);
     this.write('settings', key, v);
+    if (!this.suppressNotify && !opts?.silent) this.touchSetting(key);
     if (!this.suppressNotify && !opts?.silent && key !== TOMBSTONES_SETTING_KEY) {
       notifyRepoMutated();
     }
@@ -213,6 +246,7 @@ export class LocalRepo implements Repo {
   deleteSetting(key: string) {
     this.data.settings.delete(key);
     this.write('settings', key, null);
+    if (!this.suppressNotify) this.touchSetting(key);
     if (!this.suppressNotify && key !== TOMBSTONES_SETTING_KEY) {
       notifyRepoMutated();
     }

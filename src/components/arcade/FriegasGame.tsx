@@ -1,7 +1,7 @@
 import { Bot, Eye, EyeOff, PartyPopper } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { clearArcadeSession, loadArcadeSession, saveArcadeSession } from '../../lib/arcadeStore';
-import { cpuDelay } from '../../lib/cpuSpeed';
+import { clearCpuTimeout, cpuTimeout } from '../../lib/cpuSpeed';
 import { friegasDishes } from '../../lib/kit/model';
 import { saveKit, useKit } from '../../lib/kit/store';
 import { haptic, playVictorySound } from '../../lib/sound';
@@ -165,10 +165,11 @@ function DistributionEditor() {
     <div className="space-y-2">
       <p className="text-sm font-extrabold text-zinc-50">Cartas de cacharro de tu caja</p>
       <p className="text-xs text-zinc-400">
-        El reglamento dice que hay 54 cartas de cacharro, pero no cuántas hay de cada número. Cuéntalas en tu caja y apúntalas aquí (se guardan en Piezas).
+        Los cacharros van del 1 al 6. Ni el reglamento ni la editorial dicen cuántas cartas hay de cada número (solo que son 54): cuéntalas en tu caja y
+        apúntalas aquí una vez; se guardan en Piezas y sirven para todas las partidas.
       </p>
-      <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
-        {[1, 2, 3, 4, 5, 6, 7].map((n) => (
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+        {[1, 2, 3, 4, 5, 6].map((n) => (
           <label key={n} className="flex flex-col items-center gap-1 text-xs text-zinc-300">
             <span className="flex size-7 items-center justify-center rounded-md font-mono font-black text-zinc-900" style={{ background: DISH_COLORS[n - 1] }}>
               {n}
@@ -231,12 +232,12 @@ export function FriegasGame({ customCover, onBackToLobby }: { customCover?: stri
     const ask = pendingAsk(game);
     if (ask) {
       if (!seatOf(ask)?.isCpu) return;
-      const t = setTimeout(() => setGame((g) => (g ? keepDist(respondSkip(g, ask, cpuRespond(), names), g.dist) : g)), cpuDelay(700));
-      return () => clearTimeout(t);
+      const t = cpuTimeout(() => setGame((g) => (g ? keepDist(respondSkip(g, ask, cpuRespond(), names), g.dist) : g)), 700);
+      return () => clearCpuTimeout(t);
     }
     const p = currentPlayer(game);
     if (!seatOf(p)?.isCpu) return;
-    const t = setTimeout(() => {
+    const t = cpuTimeout(() => {
       const m = cpuMove(game, p);
       playSoftDiceOrCardSound(soundOn, 'card');
       setGame((g) => {
@@ -244,8 +245,8 @@ export function FriegasGame({ customCover, onBackToLobby }: { customCover?: stri
         const n = m.t === 'place' ? placeDish(g, p, m.uid, m.r, m.c, names) : m.t === 'special' ? playSpecial(g, p, m.sp, names) : scrub(g, p, names);
         return keepDist(n, g.dist);
       });
-    }, cpuDelay(1000));
-    return () => clearTimeout(t);
+    }, 1000);
+    return () => clearCpuTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, game, names, soundOn]);
 

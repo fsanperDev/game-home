@@ -615,10 +615,7 @@ export function smartMergeGameHomeSnapshots(localSnap: VaultPayload, remoteSnap:
 
   const remExportTs = remoteSnap.exported_at ? Date.parse(remoteSnap.exported_at) || 0 : 0;
   const locExportTs = localSnap.exported_at ? Date.parse(localSnap.exported_at) || 0 : 0;
-  const mergedSettings: Record<string, string | null> =
-    remExportTs >= locExportTs
-      ? { ...(localSnap.settings ?? {}), ...(remoteSnap.settings ?? {}) }
-      : { ...(remoteSnap.settings ?? {}), ...(localSnap.settings ?? {}) };
+  const mergedSettings = mergeSettingsByKey(localSnap.settings ?? {}, remoteSnap.settings ?? {}, remExportTs >= locExportTs);
 
   const mergedDeletedPdfs = mergeTombMaps(localSnap.deletedPdfIds, remoteSnap.deletedPdfIds);
   const pdfMap = new Map<string, SyncedGamePdfItem>();
@@ -662,6 +659,44 @@ export function smartMergeGameHomeSnapshots(localSnap: VaultPayload, remoteSnap:
       pdfs: mergedPdfs.length,
     },
   };
+}
+
+const SETTINGS_TS = '__settings_updated_at';
+const readTs = (settings: Record<string, string | null>): Record<string, string> => {
+  try {
+    return JSON.parse(settings[SETTINGS_TS] ?? '{}') as Record<string, string>;
+  } catch {
+    return {};
+  }
+};
+
+/**
+ * Une los ajustes clave a clave: gana el que se cambió más tarde (cada ajuste guarda su fecha).
+ * Antes ganaba entero el último paquete exportado, y un dispositivo con kits o portadas viejos
+ * podía pisar las imágenes nuevas del otro.
+ */
+export function mergeSettingsByKey(local: Record<string, string | null>, remote: Record<string, string | null>, remoteWinsTies: boolean): Record<string, string | null> {
+  const lts = readTs(local);
+  const rts = readTs(remote);
+  const out: Record<string, string | null> = {};
+  const ts: Record<string, string> = {};
+  for (const k of new Set([...Object.keys(local), ...Object.keys(remote)])) {
+    if (k === SETTINGS_TS) continue;
+    const l = lts[k] ? Date.parse(lts[k]) || 0 : 0;
+    const r = rts[k] ? Date.parse(rts[k]) || 0 : 0;
+    const inL = k in local;
+    const inR = k in remote;
+    let useRemote: boolean;
+    if (!inL) useRemote = true;
+    else if (!inR) useRemote = false;
+    else if (l !== r) useRemote = r > l;
+    else useRemote = remoteWinsTies;
+    out[k] = useRemote ? remote[k] : local[k];
+    const t = useRemote ? rts[k] : lts[k];
+    if (t) ts[k] = t;
+  }
+  out[SETTINGS_TS] = JSON.stringify(ts);
+  return out;
 }
 
 async function buildLocalVaultPayload(): Promise<VaultPayload> {

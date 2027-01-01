@@ -1,5 +1,5 @@
 import { Bot, Crown, FileUp, Handshake, Star } from 'lucide-react';
-import { cpuDelay } from '../../lib/cpuSpeed';
+import { clearCpuTimeout, cpuTimeout } from '../../lib/cpuSpeed';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { clearArcadeSession, loadArcadeSession, saveArcadeSession } from '../../lib/arcadeStore';
@@ -334,11 +334,11 @@ export function GalaxyGame({ customCover, onBackToLobby }: { customCover?: strin
     if (phase !== 'playing' || !game || game.phase.t === 'over') return;
     const next = cpuStep(game, isCpu, names);
     if (next === game) return;
-    const t = setTimeout(() => {
+    const t = cpuTimeout(() => {
       playSoftDiceOrCardSound(soundOn, 'dice');
       setGame(next);
-    }, cpuDelay(650));
-    return () => clearTimeout(t);
+    }, 650);
+    return () => clearCpuTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, game, names, soundOn]);
 

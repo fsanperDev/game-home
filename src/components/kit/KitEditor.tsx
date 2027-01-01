@@ -1,7 +1,8 @@
-import { ArrowLeft, Check, Download, ImagePlus, Layers, Loader2, Lock, RotateCcw, RotateCcwSquare, RotateCwSquare, Trash2, Upload, Wand2, X } from 'lucide-react';
+import { ArrowLeft, Check, Download, Image as ImageIcon, ImagePlus, Layers, Loader2, Lock, RotateCcw, RotateCcwSquare, RotateCwSquare, Trash2, Upload, Wand2, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
-import { ARCADE_GAMES, type ArcadeGameId } from '../../lib/arcadeStore';
+import { ARCADE_GAMES, loadArcadeCustomCovers, type ArcadeGameId } from '../../lib/arcadeStore';
+import { ArcadeCoverEditorModal } from '../ArcadeVisuals3D';
 import { useViewOnlyMode } from '../../lib/editLock';
 import { dataUrlKb, prepareImage, rotateImage } from '../../lib/kit/image';
 import {
@@ -77,6 +78,8 @@ export function KitEditor({ gameId, onClose }: { gameId: ArcadeGameId; onClose: 
   const [saving, setSaving] = useState<'idle' | 'saving' | 'saved'>('idle');
   const [busy, setBusy] = useState(false);
   const timer = useRef<number | undefined>(undefined);
+  const pending = useRef<GameKit | null>(null);
+  const [coverOpen, setCoverOpen] = useState(false);
   const importRef = useRef<HTMLInputElement>(null);
   const uploadRef = useRef<HTMLInputElement>(null);
   const confirm = useConfirm();
@@ -87,7 +90,9 @@ export function KitEditor({ gameId, onClose }: { gameId: ArcadeGameId; onClose: 
     if (viewOnly) return;
     setSaving('saving');
     window.clearTimeout(timer.current);
+    pending.current = next;
     timer.current = window.setTimeout(() => {
+      pending.current = null;
       saveKit(gameId, next).then(
         () => setSaving('saved'),
         (e) => {
@@ -106,7 +111,24 @@ export function KitEditor({ gameId, onClose }: { gameId: ArcadeGameId; onClose: 
     fn(next);
     commit(next);
   };
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  // Si se sale del editor (o se gira la pantalla) antes de que salte el guardado, se guarda ya:
+  // antes se cancelaba y se perdía lo último (por ejemplo, una imagen recién subida).
+  useEffect(() => {
+    const flush = () => {
+      window.clearTimeout(timer.current);
+      const p = pending.current;
+      pending.current = null;
+      if (p) void saveKit(gameId, p).catch(() => {});
+    };
+    const onHide = () => document.visibilityState === 'hidden' && flush();
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', onHide);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      document.removeEventListener('visibilitychange', onHide);
+      flush();
+    };
+  }, [gameId]);
 
   const assign = (key: DropKey, src: string) =>
     update((k) => {
@@ -272,6 +294,9 @@ export function KitEditor({ gameId, onClose }: { gameId: ArcadeGameId; onClose: 
           </Button>
           {!viewOnly && (
             <>
+              <Button variant="secondary" size="sm" onClick={() => setCoverOpen(true)} aria-label="Portada del juego" title="Portada y duración del juego en el Salón">
+                <ImageIcon className="size-4" /> <span className="max-sm:sr-only">Portada</span>
+              </Button>
               <Button variant="secondary" size="sm" onClick={() => importRef.current?.click()} aria-label="Importar kit" title="Importar">
                 <Upload className="size-4" /> <span className="max-sm:sr-only">Importar</span>
               </Button>
@@ -282,6 +307,7 @@ export function KitEditor({ gameId, onClose }: { gameId: ArcadeGameId; onClose: 
           )}
         </div>
         <input ref={importRef} type="file" accept="application/json,.json" className="hidden" aria-label="Archivo de kit" onChange={(e) => void onImport(e.target.files?.[0])} />
+        {coverOpen && <ArcadeCoverEditorModal open gameId={gameId} currentCustomSrc={loadArcadeCustomCovers()[gameId] ?? null} onClose={() => setCoverOpen(false)} />}
       </header>
 
       <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_280px] lg:grid-cols-[260px_minmax(0,1fr)_320px]">

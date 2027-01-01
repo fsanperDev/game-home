@@ -4,6 +4,7 @@ import { motion } from 'motion/react';
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { toast } from 'sonner';
+import { CpuStepButton } from './CpuStepButton';
 import { getCloudSyncStatus, onCloudSyncStateChange, runEncryptedCloudSync } from '../lib/cloudSync';
 import { applyLayoutModeOrientation, useDisplayPrefs, type LayoutMode } from '../lib/displayPrefs';
 import {
@@ -281,6 +282,7 @@ export function AppShell() {
   return (
     <WideLayoutContext.Provider value={useWideLayout}>
       <div className={cn('min-h-dvh bg-page text-zinc-100', isTv && 'text-[108%]')}>
+        <CpuStepButton />
         {/* Fondo ambiental: malla Aurora tricolor en Prisma, doble elipse en Nova/Clásico */}
         <div
           className="pointer-events-none fixed inset-0"

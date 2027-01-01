@@ -350,7 +350,7 @@ export const FIXED_DECKS: Partial<Record<ArcadeGameId, Record<string, number>>> 
 
 /** Friegas Tú: cacharros de cada número según el kit (las 10 especiales son fijas). */
 export const friegasDishes = (kit: GameKit): Record<number, number> =>
-  Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((n) => [n, Math.max(0, Math.round(kit.cards.counts[`dish-${n}`] ?? 0))]).filter(([, c]) => c > 0));
+  Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [n, Math.max(0, Math.round(kit.cards.counts[`dish-${n}`] ?? 0))]).filter(([, c]) => c > 0));
 
 export const deckSize = (id: ArcadeGameId, kit: GameKit) =>
   id === 'friegas'

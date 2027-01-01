@@ -10,7 +10,9 @@ import {
   saveArcadeGameConfig,
   type ArcadeGameConfig,
   type ArcadeGameId,
+  loadArcadeCustomCovers,
 } from '../../lib/arcadeStore';
+import { ArcadeCoverEditorModal } from '../ArcadeVisuals3D';
 import { alpha } from '../../lib/utils';
 import { Button } from '../ui/Button';
 import { Dialog, Sheet } from '../ui/Dialog';
@@ -159,6 +161,7 @@ function SettingsDialogBody({
   const isCardGame = Boolean(meta.isCardGame) && (gameId === 'flip7' || gameId === 'skyjo' || gameId === 'siete_media' || gameId === 'flip7v' || gameId === 'jungo' || gameId === 'virus' || gameId === 'trio' || gameId === 'sushigo' || gameId === 'skullking' || gameId === 'friegas' || gameId === 'unoattack' || gameId === 'nomercy');
 
   const [tab, setTab] = useState<'options' | 'rules' | 'cards'>(initialTab);
+  const [coverOpen, setCoverOpen] = useState(false);
   const [cfg, setCfg] = useState<ArcadeGameConfig>(() => loadArcadeGameConfig(gameId));
 
   const effRules = getEffectiveArcadeRules(gameId);
@@ -598,8 +601,13 @@ function SettingsDialogBody({
               >
                 Abrir el editor de piezas
               </Button>
+              <p className="pt-2 text-xs text-violet-200/80">La portada (o icono) del juego en el Salón y su duración:</p>
+              <Button type="button" variant="secondary" onClick={() => setCoverOpen(true)}>
+                Cambiar la portada
+              </Button>
             </div>
           )}
+          {coverOpen && <ArcadeCoverEditorModal open gameId={gameId} currentCustomSrc={loadArcadeCustomCovers()[gameId] ?? null} onClose={() => setCoverOpen(false)} />}
         </div>
       </Dialog>
     </>

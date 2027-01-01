@@ -1,7 +1,7 @@
 import { Bot, Eye, EyeOff, RotateCcw, RotateCw } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { clearArcadeSession, loadArcadeSession, saveArcadeSession } from '../../lib/arcadeStore';
-import { cpuDelay } from '../../lib/cpuSpeed';
+import { clearCpuTimeout, cpuTimeout } from '../../lib/cpuSpeed';
 import { saveKit, useKit } from '../../lib/kit/store';
 import { haptic, playVictorySound } from '../../lib/sound';
 import { cn } from '../../lib/utils';
@@ -159,21 +159,19 @@ export function NoMercyGame({ customCover, onBackToLobby }: { customCover?: stri
     const ch = game.choose;
     if (ch) {
       if (!seatOf(ch.pid)?.isCpu) return;
-      const t = setTimeout(
+      const t = cpuTimeout(
         () =>
           setGame((g) => {
             if (!g?.choose) return g;
             const p = g.choose.pid;
             if (g.choose.kind === 'swap') return swapWith(g, p, cpuSwapTarget(g, p), Math.random, names);
             return chooseColor(g, p, g.choose.kind === 'roulette' ? cpuRouletteColor(g) : cpuColor(g, p), Math.random, names);
-          }),
-        cpuDelay(700),
-      );
-      return () => clearTimeout(t);
+          }), 700);
+      return () => clearCpuTimeout(t);
     }
     const p = currentPlayer(game);
     if (!seatOf(p)?.isCpu) return;
-    const t = setTimeout(() => {
+    const t = cpuTimeout(() => {
       setGame((g) => {
         if (!g) return g;
         let st = g;
@@ -184,8 +182,8 @@ export function NoMercyGame({ customCover, onBackToLobby }: { customCover?: stri
         playSoftDiceOrCardSound(soundOn, 'card');
         return m.t === 'play' ? play(st, p, m.uid, Math.random, names) : m.t === 'take' ? takePenalty(st, p, Math.random, names) : drawUntilPlayable(st, p, Math.random, names);
       });
-    }, cpuDelay(1000));
-    return () => clearTimeout(t);
+    }, 1000);
+    return () => clearCpuTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, game, names, soundOn]);
 

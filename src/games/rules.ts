@@ -165,7 +165,7 @@ export const SKULLKING_RULES: ArcadeRulesSpec = {
 export const FRIEGAS_RULES: ArcadeRulesSpec = {
   objective: 'Fregar lo menos posible: gana quien tenga menos puntos (cada carta de tu pila de cacharros vale 1).',
   setup: [
-    '54 cartas de cacharro y 10 especiales (5 Paso de fregar, 2 Viene el casero, 1 Tenemos visita, 2 Fiesta en casa). Cuántos cacharros hay de cada número no lo dice el reglamento: indícalo según tu caja.',
+    '54 cartas de cacharro (del 1 al 6) y 10 especiales (5 Paso de fregar, 2 Viene el casero, 1 Tenemos visita, 2 Fiesta en casa). Cuántos cacharros hay de cada número no lo dice el reglamento: indícalo según tu caja.',
     'Se reparten 3 cartas a cada uno (5 con 2 jugadores). El resto es el mazo de robo. Se juega a 1 ronda o a 3.',
   ],
   howToPlay: [

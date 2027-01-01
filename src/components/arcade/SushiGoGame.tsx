@@ -1,7 +1,7 @@
 import { Bot, Eye, EyeOff, Hand } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { clearArcadeSession, loadArcadeSession, saveArcadeSession } from '../../lib/arcadeStore';
-import { cpuDelay } from '../../lib/cpuSpeed';
+import { clearCpuTimeout, cpuTimeout } from '../../lib/cpuSpeed';
 import { haptic, playVictorySound } from '../../lib/sound';
 import { cn } from '../../lib/utils';
 import {
@@ -147,16 +147,16 @@ export function SushiGoGame({ customCover, onBackToLobby }: { customCover?: stri
     if (phase !== 'playing' || !game || game.phase !== 'pick') return;
     const cpus = seats.filter((s) => s.isCpu && !(game.picks[s.id]?.length));
     if (cpus.length) {
-      const t = setTimeout(() => setGame((g) => (g ? cpus.reduce((acc, s) => setPicks(acc, s.id, cpuPick(acc, s.id)), g) : g)), cpuDelay(400));
-      return () => clearTimeout(t);
+      const t = cpuTimeout(() => setGame((g) => (g ? cpus.reduce((acc, s) => setPicks(acc, s.id, cpuPick(acc, s.id)), g) : g)), 400);
+      return () => clearCpuTimeout(t);
     }
     if (allPicked(game)) {
-      const t = setTimeout(() => {
+      const t = cpuTimeout(() => {
         playSoftDiceOrCardSound(soundOn, 'card');
         setGame((g) => (g ? revealAll(g, names) : g));
         setRevealedFor(null);
-      }, cpuDelay(350));
-      return () => clearTimeout(t);
+      }, 350);
+      return () => clearCpuTimeout(t);
     }
   }, [phase, game, seats, names, soundOn]);
 

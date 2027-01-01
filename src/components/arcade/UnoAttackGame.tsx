@@ -1,7 +1,7 @@
 import { Bot, Eye, EyeOff, RotateCcw, RotateCw } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { clearArcadeSession, loadArcadeSession, saveArcadeSession } from '../../lib/arcadeStore';
-import { cpuDelay } from '../../lib/cpuSpeed';
+import { clearCpuTimeout, cpuTimeout } from '../../lib/cpuSpeed';
 import { haptic, playVictorySound } from '../../lib/sound';
 import { cn } from '../../lib/utils';
 import {
@@ -17,6 +17,8 @@ import {
   newGame,
   nextHand,
   play,
+  pressAll,
+  pressLauncher,
   sayUno,
   slap,
   type Launcher,
@@ -90,15 +92,25 @@ export function UnoAttackGame({ customCover, onBackToLobby }: { customCover?: st
   // CPU (y las CPU pillan a quien no dice UNO)
   useEffect(() => {
     if (phase !== 'playing' || !game || game.phase !== 'play') return;
+    const pr = game.press;
+    if (pr) {
+      // Las pulsaciones las hace quien le toca: si es una CPU, las hace todas de una vez.
+      if (!seatOf(pr.pid)?.isCpu) return;
+      const t = cpuTimeout(() => {
+        playSoftDiceOrCardSound(soundOn, 'card');
+        setGame((g) => (g?.press ? pressAll(g, pr.pid, Math.random, names) : g));
+      }, 900);
+      return () => clearCpuTimeout(t);
+    }
     const ch = game.choose;
     if (ch) {
       if (!seatOf(ch.pid)?.isCpu) return;
-      const t = setTimeout(() => setGame((g) => (g ? chooseColor(g, ch.pid, cpuColor(g, ch.pid), cpuAttackTarget(g, ch.pid), Math.random, names) : g)), cpuDelay(600));
-      return () => clearTimeout(t);
+      const t = cpuTimeout(() => setGame((g) => (g ? chooseColor(g, ch.pid, cpuColor(g, ch.pid), cpuAttackTarget(g, ch.pid), Math.random, names) : g)), 600);
+      return () => clearCpuTimeout(t);
     }
     const p = currentPlayer(game);
     if (!seatOf(p)?.isCpu) return;
-    const t = setTimeout(() => {
+    const t = cpuTimeout(() => {
       setGame((g) => {
         if (!g) return g;
         let st = g;
@@ -108,8 +120,8 @@ export function UnoAttackGame({ customCover, onBackToLobby }: { customCover?: st
         playSoftDiceOrCardSound(soundOn, 'card');
         return m.t === 'play' ? play(st, p, m.uid, Math.random, names) : slap(st, p, Math.random, names);
       });
-    }, cpuDelay(1000));
-    return () => clearTimeout(t);
+    }, 1000);
+    return () => clearCpuTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, game, names, soundOn]);
 
@@ -204,10 +216,11 @@ export function UnoAttackGame({ customCover, onBackToLobby }: { customCover?: st
   const turn = currentPlayer(game);
   const top = game.discard[game.discard.length - 1];
   const chooser = game.choose && !seatOf(game.choose.pid)?.isCpu ? game.choose.pid : null;
-  const actor = chooser ?? (game.phase === 'play' && !game.choose && !seatOf(turn)?.isCpu ? turn : null);
+  const presser = game.press && !seatOf(game.press.pid)?.isCpu ? game.press.pid : null;
+  const actor = presser ?? chooser ?? (game.phase === 'play' && !game.choose && !game.press && !seatOf(turn)?.isCpu ? turn : null);
   const viewer = humans.length === 1 ? humans[0].id : actor;
   const handVisible = Boolean(viewer && (humans.length === 1 || revealedFor === viewer));
-  const myTurn = Boolean(viewer && viewer === turn && !game.choose && game.phase === 'play' && handVisible);
+  const myTurn = Boolean(viewer && viewer === turn && !game.choose && !game.press && game.phase === 'play' && handVisible);
   const act = (fn: (g: UState) => UState) => {
     haptic(12);
     playSoftDiceOrCardSound(soundOn, 'card');
@@ -251,13 +264,18 @@ export function UnoAttackGame({ customCover, onBackToLobby }: { customCover?: st
                 Color: <b style={{ color: UNO_HEX[game.color] }}>{COLOR_LABEL[game.color]}</b> · sentido {game.dir === 1 ? <RotateCw className="inline size-4" /> : <RotateCcw className="inline size-4" />}
               </p>
               <p className="text-xs text-zinc-400">Cartas en el lanzador: {game.launcher.length}</p>
-              {game.lastHit && (
-                <p className={cn('text-sm font-bold', game.lastHit.cards ? 'text-rose-300' : 'text-zinc-300')}>
-                  🎯 {names[game.lastHit.pid]}: {game.lastHit.presses > 1 ? `${game.lastHit.presses} manotazos` : 'manotazo'} → {game.lastHit.cards ? `¡salen ${game.lastHit.cards}!` : 'no sale nada'}
+              {game.lastHit && !game.press && (
+                <p className={cn('text-sm font-bold', game.lastHit.results.some((n) => n > 0) ? 'text-rose-300' : 'text-zinc-300')}>
+                  🎯 {names[game.lastHit.pid]} ({game.lastHit.reason}):{' '}
+                  {game.lastHit.results.length > 1 ? `${game.lastHit.results.map((n) => (n ? n : '0')).join(' + ')} = ` : ''}
+                  {(() => {
+                    const n = game.lastHit.results.reduce((a, b) => a + b, 0);
+                    return n ? `¡${n} ${n === 1 ? 'carta' : 'cartas'}!` : 'no sale nada';
+                  })()}
                 </p>
               )}
               <p>
-                {game.choose ? (
+                {game.press ? null : game.choose ? (
                   seatOf(game.choose.pid)?.isCpu ? (
                     <span className="inline-flex items-center gap-1.5 text-cyan-200">
                       <Bot className="size-4 animate-bounce" /> {names[game.choose.pid]} elige color…
@@ -275,6 +293,48 @@ export function UnoAttackGame({ customCover, onBackToLobby }: { customCover?: st
               </p>
             </div>
           </div>
+          {game.press && (
+            <div className={cn('flex flex-wrap items-center gap-4 rounded-2xl border p-3', presser ? 'border-amber-300/60 bg-amber-400/10' : 'border-line bg-white/5')}>
+              <div className="min-w-0 flex-1 text-sm text-zinc-100">
+                <p className="font-black">
+                  {names[game.press.pid]} tiene que pulsar el lanzador {game.press.total === 1 ? 'una vez' : `${game.press.total} veces`}
+                  <span className="font-normal text-zinc-300"> ({game.press.reason})</span>
+                </p>
+                <p className="mt-1 text-xs text-zinc-300">
+                  Pulsaciones: <b>{game.press.results.length} de {game.press.total}</b>
+                  {game.press.results.length > 0 && (
+                    <>
+                      {' · '}
+                      {game.press.results.map((n, i) => (
+                        <span key={i} className={cn('mr-1 rounded px-1.5 py-0.5 font-mono font-bold', n ? 'bg-rose-500/25 text-rose-200' : 'bg-white/10 text-zinc-300')}>
+                          {i + 1}.ª: {n ? `${n} ${n === 1 ? 'carta' : 'cartas'}` : 'nada'}
+                        </span>
+                      ))}
+                      {' '}→ <b>{game.press.results.reduce((a, b) => a + b, 0)} en total</b>
+                    </>
+                  )}
+                </p>
+              </div>
+              {presser && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    haptic(25);
+                    playSoftDiceOrCardSound(soundOn, 'card');
+                    setGame((g) => (g ? pressLauncher(g, presser, Math.random, names) : g));
+                  }}
+                  aria-label={`Pulsar el lanzador (${game.press.results.length + 1} de ${game.press.total})`}
+                  className="flex size-24 shrink-0 flex-col items-center justify-center rounded-full bg-gradient-to-b from-red-500 to-red-700 text-white shadow-[0_8px_0_#7f1d1d,0_14px_30px_-8px_rgba(239,68,68,0.8)] ring-4 ring-yellow-300 transition-transform active:translate-y-1.5 active:shadow-[0_2px_0_#7f1d1d]"
+                >
+                  <span className="text-2xl leading-none">🎯</span>
+                  <span className="mt-1 text-xs font-black">¡PULSA!</span>
+                  <span className="text-[10px] font-bold text-yellow-200">
+                    {game.press.results.length + 1}/{game.press.total}
+                  </span>
+                </button>
+              )}
+            </div>
+          )}
           {chooser && handVisible && (
             game.choose!.attack ? (
               !attackColor ? (
@@ -349,7 +409,7 @@ export function UnoAttackGame({ customCover, onBackToLobby }: { customCover?: st
               <div className="flex flex-wrap items-center gap-2">
                 {myTurn && (
                   <Button variant="secondary" onClick={() => act((g) => slap(g, viewer, Math.random, names))}>
-                    🎯 Manotazo al lanzador{game.hands[viewer].some((c) => canPlay(game, c)) ? ' (pasar)' : ''}
+                    🎯 {game.hands[viewer].some((c) => canPlay(game, c)) ? 'Pasar: ir al lanzador' : 'No tengo carta: ir al lanzador'}
                   </Button>
                 )}
                 {(game.hands[viewer].length === 2 || game.unoPending === viewer) && !game.saidUno[viewer] && (
