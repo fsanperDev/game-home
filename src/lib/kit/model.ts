@@ -5,6 +5,7 @@
  * se guardan reducidas (data URL) y se adaptan al tamaño de la pieza con su encuadre
  * (recortar / encajar / estirar, posición y zoom), así que el tamaño de las cartas es libre.
  */
+import { ACTIONS as MALTRAGO_ACTIONS } from '../../games/maltrago/engine';
 import { ARCADE_UNIQUE_CARDS, type ArcadeGameId } from '../arcadeStore';
 
 export type ArtFit = 'cover' | 'contain' | 'fill';
@@ -91,7 +92,7 @@ export interface PieceSlot {
   value?: number;
 }
 
-export const CARD_GAMES = ['flip7', 'skyjo', 'siete_media', 'flip7v', 'jungo', 'virus', 'trio', 'sushigo', 'skullking', 'friegas', 'unoattack', 'nomercy', 'lacuenta', 'morada'] as const;
+export const CARD_GAMES = ['flip7', 'skyjo', 'siete_media', 'flip7v', 'jungo', 'virus', 'trio', 'sushigo', 'skullking', 'friegas', 'unoattack', 'nomercy', 'lacuenta', 'morada', 'maltrago'] as const;
 export const DICE_GAMES = ['poker_dice', 'yahtzee', 'farkle', 'martinetti'] as const;
 export const isCardGame = (id: ArcadeGameId) => (CARD_GAMES as readonly string[]).includes(id);
 export const isDiceGame = (id: ArcadeGameId) => (DICE_GAMES as readonly string[]).includes(id);
@@ -195,6 +196,7 @@ export const DEFAULT_CARD_SHAPE: Record<(typeof CARD_GAMES)[number], CardShape> 
   nomercy: { width: 50, height: 76, radius: 8, border: 2, borderColor: '#ffffffd9' },
   lacuenta: { width: 52, height: 78, radius: 8, border: 2, borderColor: '#ffffffd9' },
   morada: { width: 52, height: 80, radius: 8, border: 2, borderColor: '#ffffffd9' },
+  maltrago: { width: 52, height: 74, radius: 8, border: 2, borderColor: '#ffffffd9' },
 };
 
 export const CARD_PRESETS: { id: string; label: string; ratio: [number, number] }[] = [
@@ -345,6 +347,7 @@ export const FIXED_DECKS: Partial<Record<ArcadeGameId, Record<string, number>>> 
     ...Object.fromEntries([0, 1, 2, 3, 4].map((i) => [`pirate-${i}`, 1])),
     tigress: 1, skull: 1, mermaid: 2, escape: 5, loot: 2, kraken: 1, whale: 1,
   },
+  maltrago: Object.fromEntries(MALTRAGO_ACTIONS.map((a) => [a.key, a.count])),
   morada: Object.fromEntries([...Array.from({ length: 100 }, (_, i) => [`reto-${i + 1}`, 1]), ...Array.from({ length: 65 }, (_, i) => [`gem-${i + 1}`, 1])]),
   sushigo: { tempura: 14, sashimi: 14, gyoza: 14, maki1: 6, maki2: 12, maki3: 8, squid: 5, salmon: 10, egg: 5, wasabi: 6, pudding: 10, chopsticks: 4 },
   jungo: {

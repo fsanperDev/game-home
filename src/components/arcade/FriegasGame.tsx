@@ -24,6 +24,11 @@ import {
   scrub,
   sinkBounds,
   SPECIAL_LABEL,
+  SPECIAL_COLOR,
+  SPECIAL_ICON,
+  DISH_COLOR,
+  DISH_ICON,
+  DISH_NAME,
   totals,
   validDistribution,
   type FCard,
@@ -52,24 +57,23 @@ interface Session {
   soundOn: boolean;
 }
 
-const DISH_COLORS = ['#f472b6', '#38bdf8', '#4ade80', '#facc15', '#fb923c', '#a78bfa', '#f87171'];
-const SP_ICON: Record<Special, string> = { skip: '🙅', landlord: '🏠', visitors: '🛎️', party: '🎉' };
+const SP_ICON = SPECIAL_ICON;
 const slotOf = (c: FCard) => (c.sp ? c.sp : `dish-${c.v}`);
 
 function FFace({ c }: { c: FCard }) {
   if (c.sp)
     return (
-      <div className="flex h-full w-full flex-col items-center justify-center gap-0.5 bg-gradient-to-br from-indigo-600 to-fuchsia-800 p-1 text-white">
-        <span className="text-lg leading-none">{SP_ICON[c.sp]}</span>
-        <span className="text-center text-[7px] leading-tight font-black uppercase">{SPECIAL_LABEL[c.sp]}</span>
+      <div className="flex h-full w-full flex-col items-center justify-between p-1 text-white" style={{ background: SPECIAL_COLOR[c.sp] }}>
+        <span className="mt-1 text-xl leading-none drop-shadow">{SP_ICON[c.sp]}</span>
+        <span className="w-full rounded-sm bg-sky-500/90 px-0.5 py-0.5 text-center text-[7px] leading-tight font-black uppercase">¡{SPECIAL_LABEL[c.sp]}!</span>
       </div>
     );
-  const col = DISH_COLORS[(c.v! - 1) % 7];
+  const v = c.v!;
   return (
-    <div className="flex h-full w-full flex-col justify-between p-1 text-zinc-900" style={{ background: col }}>
-      <span className="font-mono text-[10px] leading-none font-black">{c.v}</span>
-      <span className="text-center text-base leading-none">🍽️</span>
-      <span className="rotate-180 font-mono text-[10px] leading-none font-black">{c.v}</span>
+    <div className="flex h-full w-full flex-col justify-between p-1 text-zinc-900" style={{ background: DISH_COLOR[v] ?? '#e5e7eb' }}>
+      <span className="font-mono text-[11px] leading-none font-black">{v}</span>
+      <span className="text-center text-lg leading-none" title={DISH_NAME[v]}>{DISH_ICON[v] ?? '🍽️'}</span>
+      <span className="self-end rotate-180 font-mono text-[11px] leading-none font-black">{v}</span>
     </div>
   );
 }
@@ -171,7 +175,7 @@ function DistributionEditor() {
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
         {[1, 2, 3, 4, 5, 6].map((n) => (
           <label key={n} className="flex flex-col items-center gap-1 text-xs text-zinc-300">
-            <span className="flex size-7 items-center justify-center rounded-md font-mono font-black text-zinc-900" style={{ background: DISH_COLORS[n - 1] }}>
+            <span className="flex size-7 items-center justify-center rounded-md font-mono font-black text-zinc-900" style={{ background: DISH_COLOR[n] }} title={DISH_NAME[n]}>
               {n}
             </span>
             <input type="number" min={0} max={54} inputMode="numeric" value={dist[n] ?? 0} onChange={(e) => set(n, Number(e.target.value))} aria-label={`Cartas del número ${n}`} className="w-14 rounded-lg border border-line bg-surface-2 px-1.5 py-1 text-center font-mono text-zinc-100" />
@@ -412,7 +416,7 @@ export function FriegasGame({ customCover, onBackToLobby }: { customCover?: stri
           </div>
           {ask && actor === ask && handVisible && (
             <div className="flex flex-wrap gap-2">
-              <Button onClick={() => apply((g) => respondSkip(g, ask, true, names))}>🙅 Jugar «Paso de fregar»</Button>
+              <Button onClick={() => apply((g) => respondSkip(g, ask, true, names))}>📖 Jugar «Paso de fregar»</Button>
               <Button variant="secondary" onClick={() => apply((g) => respondSkip(g, ask, false, names))}>
                 Fregar mi parte
               </Button>

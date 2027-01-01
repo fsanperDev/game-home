@@ -1,7 +1,9 @@
 import { api } from './api';
+import { ACTIONS as MALTRAGO_ACTIONS, BEZTIA as MALTRAGO_BEZTIA, GOBLINS as MALTRAGO_GOBLINS } from '../games/maltrago/engine';
+import { DISH_COLOR as FRIEGAS_DISH_COLOR, DISH_NAME as FRIEGAS_DISH_NAME, SPECIAL_COLOR as FRIEGAS_SPECIAL_COLOR, SPECIAL_ICON as FRIEGAS_SPECIAL_ICON, SPECIAL_LABEL as FRIEGAS_SPECIAL_LABEL, SPECIAL_TEXT as FRIEGAS_SPECIAL_TEXT } from '../games/friegas/engine';
 import { CARDS as MORADA_CARDS, COLOR_HEX as MORADA_COLORS, GEMS as MORADA_GEMS, KIND_NAME as MORADA_KIND, gemName as moradaGemName } from '../games/morada/digital';
 import { isViewOnlyMode } from './editLock';
-import { FLIP7V_RULES, FRIEGAS_RULES, LACUENTA_RULES, MORADA_RULES, NOMERCY_RULES, UNOATTACK_RULES, GALAXY_RULES, JUNGO_RULES, SKULLKING_RULES, SUSHIGO_RULES, TRIO_RULES, VIRUS_RULES } from '../games/rules';
+import { FLIP7V_RULES, FRIEGAS_RULES, LACUENTA_RULES, MALTRAGO_RULES, MORADA_RULES, NOMERCY_RULES, UNOATTACK_RULES, GALAXY_RULES, JUNGO_RULES, SKULLKING_RULES, SUSHIGO_RULES, TRIO_RULES, VIRUS_RULES } from '../games/rules';
 
 export type ArcadeGameId =
   | 'poker_dice'
@@ -21,6 +23,7 @@ export type ArcadeGameId =
   | 'nomercy'
   | 'lacuenta'
   | 'morada'
+  | 'maltrago'
   | 'virus'
   | 'galaxy';
 
@@ -384,6 +387,19 @@ export const ARCADE_GAMES: readonly ArcadeGameMeta[] = [
     defaultRules: MORADA_RULES,
   },
   {
+    id: 'maltrago',
+    catalogGameId: 'mal-trago',
+    title: 'Mal Trago',
+    subtitle: 'Goblins probando las pociones de la bruja: bebe, usa antídotos, lanza conjuros… y sé el último goblin vivo.',
+    badge: 'Pociones',
+    playersLabel: '2–10 Jug. / CPU',
+    color: '#65A30D',
+    secondaryColor: '#7C3AED',
+    emoji: '🧪',
+    isCardGame: true,
+    defaultRules: MALTRAGO_RULES,
+  },
+  {
     id: 'virus',
     catalogGameId: 'virus',
     title: 'VIRUS!',
@@ -427,7 +443,7 @@ const UNO_COLORS = [
 ] as const;
 
 /** Catálogo de cartas ÚNICAS personalizables por juego (sin duplicar copias idénticas del mazo). */
-export type ArcadeCardGameId = 'flip7' | 'skyjo' | 'siete_media' | 'flip7v' | 'jungo' | 'virus' | 'trio' | 'sushigo' | 'skullking' | 'friegas' | 'unoattack' | 'nomercy' | 'lacuenta' | 'morada';
+export type ArcadeCardGameId = 'flip7' | 'skyjo' | 'siete_media' | 'flip7v' | 'jungo' | 'virus' | 'trio' | 'sushigo' | 'skullking' | 'friegas' | 'unoattack' | 'nomercy' | 'lacuenta' | 'morada' | 'maltrago';
 
 const VIRUS_COLORS = [
   ['red', 'rojo', '#dc2626', '❤️'],
@@ -573,11 +589,8 @@ export const ARCADE_UNIQUE_CARDS: Record<ArcadeCardGameId, ArcadeUniqueCardSlot[
     { key: 'whale', label: 'Ballena Blanca', group: 'Expansión', defaultColor: '#e2e8f0', badgeText: '🐋' },
   ],
   friegas: [
-    ...[1, 2, 3, 4, 5, 6].map((n) => ({ key: `dish-${n}`, label: `Cacharro ${n}`, group: 'Cacharros', defaultColor: ['#f472b6', '#38bdf8', '#4ade80', '#facc15', '#fb923c', '#a78bfa'][n - 1], badgeText: String(n) })),
-    { key: 'skip', label: 'Paso de fregar', group: 'Especiales', defaultColor: '#0ea5e9', badgeText: '🙅' },
-    { key: 'landlord', label: 'Viene el casero', group: 'Especiales', defaultColor: '#7c3aed', badgeText: '🏠' },
-    { key: 'visitors', label: 'Tenemos visita', group: 'Especiales', defaultColor: '#db2777', badgeText: '🛎' },
-    { key: 'party', label: 'Fiesta en casa', group: 'Especiales', defaultColor: '#f59e0b', badgeText: '🎉' },
+    ...[1, 2, 3, 4, 5, 6].map((n) => ({ key: `dish-${n}`, label: `Cacharro ${n} · ${FRIEGAS_DISH_NAME[n]}`, group: 'Cacharros', defaultColor: FRIEGAS_DISH_COLOR[n], badgeText: String(n) })),
+    ...(['skip', 'landlord', 'visitors', 'party'] as const).map((k) => ({ key: k, label: `${FRIEGAS_SPECIAL_LABEL[k]} · ${FRIEGAS_SPECIAL_TEXT[k]}`, group: 'Especiales', defaultColor: FRIEGAS_SPECIAL_COLOR[k], badgeText: FRIEGAS_SPECIAL_ICON[k] })),
   ],
   unoattack: [
     ...UNO_COLORS.flatMap(([c, name, color]) => [
@@ -614,6 +627,16 @@ export const ARCADE_UNIQUE_CARDS: Record<ArcadeCardGameId, ArcadeUniqueCardSlot[
   morada: [
     ...MORADA_CARDS.map((c) => ({ key: `reto-${c.id}`, label: `Reto ${c.id} · ${MORADA_KIND[c.kind]}: ${c.text}`, group: 'Cartas de reto', defaultColor: '#312e81', badgeText: String(c.points) })),
     ...MORADA_GEMS.map((g) => ({ key: `gem-${g.id}`, label: `Gema ${g.id} · ${moradaGemName(g)}`, group: 'Gemas', defaultColor: g.colors[0] ? MORADA_COLORS[g.colors[0]] : '#a855f7', badgeText: String(g.id) })),
+  ],
+  maltrago: [
+    ...[...MALTRAGO_ACTIONS, MALTRAGO_BEZTIA].map((a) => ({ key: a.key, label: `${a.title} · ${a.text}`, group: a.kind === 'conjuro' ? 'Conjuros' : a.kind === 'beztia' ? 'La BeZtia' : 'Cartas de acción', defaultColor: '#efe3c4', badgeText: a.ghost ? '👻' : a.kind === 'conjuro' ? '🪄' : '📜' })),
+    { key: 'actionback', label: 'Reverso de las cartas de acción', group: 'Cartas de acción', defaultColor: '#4c1d95', badgeText: '📜' },
+    ...MALTRAGO_GOBLINS.flatMap((g) => [
+      { key: `gob-${g.id}`, label: `${g.name} (goblin vivo)`, group: 'Goblins', defaultColor: '#52525b', badgeText: '👺' },
+      { key: `ghost-${g.id}`, label: `${g.name} (goblin fantasma)`, group: 'Goblins', defaultColor: '#4c1d95', badgeText: '👻' },
+    ]),
+    { key: 'safe', label: 'Poción segura', group: 'Pociones', defaultColor: '#65a30d', badgeText: '🧪' },
+    { key: 'mortal', label: 'Poción mortal', group: 'Pociones', defaultColor: '#a21caf', badgeText: '☠️' },
   ],
   lacuenta: [
     ...(
@@ -708,6 +731,7 @@ export const DEFAULT_ARCADE_CONFIGS: Record<ArcadeGameId, ArcadeGameConfig> = {
   nomercy: {},
   lacuenta: {},
   morada: {},
+  maltrago: {},
   virus: {},
   galaxy: {},
 };

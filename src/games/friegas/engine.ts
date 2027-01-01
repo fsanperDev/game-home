@@ -46,6 +46,22 @@ export const SPECIAL_LABEL: Record<Special, string> = {
   visitors: 'Tenemos visita',
   party: 'Fiesta en casa',
 };
+/** Dibujo de cada carta especial en la caja: 📖 leyendo un libro, 👴 el casero, 👫 la pareja de visita, 🥤 vasos y platos de la fiesta. */
+export const SPECIAL_ICON: Record<Special, string> = { skip: '📖', landlord: '👴', visitors: '👫', party: '🥤' };
+/** Color de fondo de cada especial en la caja. */
+export const SPECIAL_COLOR: Record<Special, string> = { skip: '#f5d90a', landlord: '#e0488f', visitors: '#3fa3dd', party: '#3fa3dd' };
+/** Texto impreso en cada carta especial. */
+export const SPECIAL_TEXT: Record<Special, string> = {
+  skip: 'Líbrate de fregar o pasa tu turno sin colocar cacharros',
+  landlord: '¡Friega todo el mundo menos tú! Reparte los cacharros uno a uno empezando por la persona sentada a tu izquierda',
+  visitors: '¡Friega todo el mundo! Reparte los cacharros uno a uno empezando por la persona sentada a tu izquierda',
+  party: 'A partir de ahora coloca 2 cacharros en el fregadero. Cuando a alguien le toca fregar, termina la fiesta.',
+};
+/** Cacharros de la caja: 1 cucharas, 2 vaso, 3 plato, 4 sartén, 5 fuente, 6 olla. */
+export const DISH_NAME: Record<number, string> = { 1: 'Cucharas', 2: 'Vaso', 3: 'Plato', 4: 'Sartén', 5: 'Fuente', 6: 'Olla' };
+export const DISH_ICON: Record<number, string> = { 1: '🥄', 2: '🥛', 3: '🍽️', 4: '🍳', 5: '🍝', 6: '🍲' };
+export const DISH_COLOR: Record<number, string> = { 1: '#d9c3cb', 2: '#73b9d3', 3: '#9dba8c', 4: '#e3cf7c', 5: '#e2b27c', 6: '#cda6b8' };
+
 export const DISH_TOTAL = 54;
 export const MAX_SIDE = 4;
 export const MAX_SUM = 7;
