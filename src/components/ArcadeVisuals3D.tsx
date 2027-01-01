@@ -773,6 +773,14 @@ export function ArcadeGameHeroArt({ gameId, customSrc }: { gameId: ArcadeGameId;
           <div className="-ml-3 flex h-16 w-12 rotate-8 flex-col items-center justify-center rounded-xl border-2 border-white bg-gradient-to-b from-violet-500 to-violet-900 text-2xl shadow-xl">🦠</div>
         </div>
       );
+    case 'morada':
+      return (
+        <div className="relative flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border border-violet-400/35 bg-gradient-to-br from-violet-600/40 via-fuchsia-600/20 to-zinc-950 shadow-lg">
+          <span className="text-5xl drop-shadow-[0_0_12px_rgba(167,139,250,0.9)]">💎</span>
+          <span className="absolute top-2 left-2 text-base">🔷</span>
+          <span className="absolute right-2 bottom-2 text-base">🔶</span>
+        </div>
+      );
     case 'lacuenta':
       return (
         <div className="relative flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border border-orange-400/35 bg-gradient-to-br from-orange-500/35 via-teal-600/20 to-zinc-950 shadow-lg">

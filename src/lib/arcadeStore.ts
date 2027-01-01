@@ -1,6 +1,6 @@
 import { api } from './api';
 import { isViewOnlyMode } from './editLock';
-import { FLIP7V_RULES, FRIEGAS_RULES, LACUENTA_RULES, NOMERCY_RULES, UNOATTACK_RULES, GALAXY_RULES, JUNGO_RULES, SKULLKING_RULES, SUSHIGO_RULES, TRIO_RULES, VIRUS_RULES } from '../games/rules';
+import { FLIP7V_RULES, FRIEGAS_RULES, LACUENTA_RULES, MORADA_RULES, NOMERCY_RULES, UNOATTACK_RULES, GALAXY_RULES, JUNGO_RULES, SKULLKING_RULES, SUSHIGO_RULES, TRIO_RULES, VIRUS_RULES } from '../games/rules';
 
 export type ArcadeGameId =
   | 'poker_dice'
@@ -19,6 +19,7 @@ export type ArcadeGameId =
   | 'unoattack'
   | 'nomercy'
   | 'lacuenta'
+  | 'morada'
   | 'virus'
   | 'galaxy';
 
@@ -369,6 +370,18 @@ export const ARCADE_GAMES: readonly ArcadeGameMeta[] = [
     defaultRules: LACUENTA_RULES,
   },
   {
+    id: 'morada',
+    catalogGameId: 'la-morada-maldita',
+    title: 'La Morada Maldita',
+    subtitle: 'Acompañante de mesa: cuenta atrás, maldiciones, eventos, botín y puntos mientras buscáis las gemas de verdad.',
+    badge: 'Mesa',
+    playersLabel: '2–6 Jug.',
+    color: '#7C3AED',
+    secondaryColor: '#DB2777',
+    emoji: '💎',
+    defaultRules: MORADA_RULES,
+  },
+  {
     id: 'virus',
     catalogGameId: 'virus',
     title: 'VIRUS!',
@@ -688,6 +701,7 @@ export const DEFAULT_ARCADE_CONFIGS: Record<ArcadeGameId, ArcadeGameConfig> = {
   unoattack: {},
   nomercy: {},
   lacuenta: {},
+  morada: {},
   virus: {},
   galaxy: {},
 };

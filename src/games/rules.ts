@@ -241,3 +241,21 @@ export const LACUENTA_RULES: ArcadeRulesSpec = {
   ],
   scoring: ['Gana quien tenga más ahorros cuando a alguien se le acaban. Si hay empate, se comparte la victoria.'],
 };
+
+export const MORADA_RULES: ArcadeRulesSpec = {
+  objective: 'Conseguir el mayor número de puntos completando los retos de las cartas con las gemas necesarias a lo largo de varias rondas. En la app, un acompañante de mesa: las gemas y las cartas son las de verdad.',
+  setup: [
+    '65 gemas boca arriba extendidas, todas a la vista, con la joya morada en el centro. Se reparten cartas de reto: 5 con 2 y 3 jugadores; 4 con 4, 5 y 6. En fila y boca abajo, sin mirarlas.',
+    'Se ponen 5 cartas de maldición/evento (4 con 5 y 6 jugadores): son las rondas de la partida.',
+  ],
+  howToPlay: [
+    'Todos juegan a la vez. El de más edad dice «3, 2, 1, ¡a por las gemas!» y cada uno da la vuelta a su primera carta, empezando por la izquierda.',
+    'Para cada reto hay que buscar una gema que lo cumpla, ponerla sobre la carta y dar la vuelta a la siguiente. Solo con una mano.',
+    'Si la gema no está disponible, vale una gema redonda; pero si al final resulta que sí estaba, el reto es fallido.',
+    'El primero en completar todos sus retos coge la joya morada y la ronda acaba.',
+    'Comprobación desde quien cogió la joya y en el sentido de las agujas del reloj: los correctos se guardan (puntos al final) y los incorrectos se descartan. Los no completados van bajo la joya como botín.',
+    'Quien coja la joya se lleva el botín si no ha fallado ninguno; si falla, el botín sigue y crece. Si acierta todo y no hay botín (como en la primera ronda), roba 2 cartas de reto de premio.',
+    'Quien coge la joya recibe una maldición para la ronda siguiente (solo una a la vez; no se acumulan). Variante con eventos: la cara de evento visible afecta a todos esa ronda.',
+  ],
+  scoring: ['Tras las rondas, gana quien más puntos tenga (los de las esquinas de sus retos). Empate: más cartas de reto; si sigue, se comparte la victoria.'],
+};

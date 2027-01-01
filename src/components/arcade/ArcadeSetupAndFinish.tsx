@@ -122,6 +122,7 @@ export function ArcadeMatchSetupCard({
   savedSummary,
   maxPlayers = 6,
   minPlayers: minPlayersProp = 1,
+  noCpu = false,
   rulesHighlight,
   onBackToLobby,
   onResumeSaved,
@@ -133,6 +134,8 @@ export function ArcadeMatchSetupCard({
   savedSummary?: SavedArcadeSessionSummary | null;
   maxPlayers?: number;
   minPlayers?: number;
+  /** Juegos físicos en los que la app solo acompaña: sin rivales CPU. */
+  noCpu?: boolean;
   rulesHighlight?: React.ReactNode;
   onBackToLobby: () => void;
   onResumeSaved?: () => void;
@@ -166,7 +169,8 @@ export function ArcadeMatchSetupCard({
   const [selectedHumanIds, setSelectedHumanIds] = useState<string[]>([]);
   const [guestName, setGuestName] = useState('');
   const [guests, setGuests] = useState<{ id: string; name: string; avatar: string; color: string }[]>([]);
-  const [cpuCount, setCpuCount] = useState<number>(1);
+  const [cpuCountState, setCpuCount] = useState<number>(noCpu ? 0 : 1);
+  const cpuCount = noCpu ? 0 : cpuCountState;
   const [cpuLevel, setCpuLevel] = useState<'normal' | 'expert'>('expert');
   const [recordInStats, setRecordInStats] = useState<boolean>(true);
   const [soundOn, setSoundOn] = useState<boolean>(true);
@@ -421,6 +425,9 @@ export function ArcadeMatchSetupCard({
             <h2 className="text-sm font-extrabold text-zinc-100">2. Rivales CPU</h2>
           </div>
 
+          {noCpu ? (
+            <p className="text-xs text-zinc-400">Este juego se juega en la mesa con sus piezas de verdad: la app lleva las rondas y los puntos, así que no hay rivales CPU.</p>
+          ) : (
           <div>
             <label className="label text-xs">Número de jugadores CPU</label>
             <div className="grid grid-cols-5 gap-1.5">
@@ -441,6 +448,7 @@ export function ArcadeMatchSetupCard({
               ))}
             </div>
           </div>
+          )}
 
           {cpuCount > 0 && (
             <div>
