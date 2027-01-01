@@ -1,4 +1,5 @@
 import { api } from './api';
+import { CARDS as MORADA_CARDS, COLOR_HEX as MORADA_COLORS, GEMS as MORADA_GEMS, KIND_NAME as MORADA_KIND, gemName as moradaGemName } from '../games/morada/digital';
 import { isViewOnlyMode } from './editLock';
 import { FLIP7V_RULES, FRIEGAS_RULES, LACUENTA_RULES, MORADA_RULES, NOMERCY_RULES, UNOATTACK_RULES, GALAXY_RULES, JUNGO_RULES, SKULLKING_RULES, SUSHIGO_RULES, TRIO_RULES, VIRUS_RULES } from '../games/rules';
 
@@ -373,12 +374,13 @@ export const ARCADE_GAMES: readonly ArcadeGameMeta[] = [
     id: 'morada',
     catalogGameId: 'la-morada-maldita',
     title: 'La Morada Maldita',
-    subtitle: 'Acompañante de mesa: cuenta atrás, maldiciones, eventos, botín y puntos mientras buscáis las gemas de verdad.',
-    badge: 'Mesa',
+    subtitle: 'Mesa digital con las 65 gemas y las 100 cartas de reto, o acompañante para jugar con la caja de verdad.',
+    badge: 'Gemas',
     playersLabel: '2–6 Jug.',
     color: '#7C3AED',
     secondaryColor: '#DB2777',
     emoji: '💎',
+    isCardGame: true,
     defaultRules: MORADA_RULES,
   },
   {
@@ -425,7 +427,7 @@ const UNO_COLORS = [
 ] as const;
 
 /** Catálogo de cartas ÚNICAS personalizables por juego (sin duplicar copias idénticas del mazo). */
-export type ArcadeCardGameId = 'flip7' | 'skyjo' | 'siete_media' | 'flip7v' | 'jungo' | 'virus' | 'trio' | 'sushigo' | 'skullking' | 'friegas' | 'unoattack' | 'nomercy' | 'lacuenta';
+export type ArcadeCardGameId = 'flip7' | 'skyjo' | 'siete_media' | 'flip7v' | 'jungo' | 'virus' | 'trio' | 'sushigo' | 'skullking' | 'friegas' | 'unoattack' | 'nomercy' | 'lacuenta' | 'morada';
 
 const VIRUS_COLORS = [
   ['red', 'rojo', '#dc2626', '❤️'],
@@ -608,6 +610,10 @@ export const ARCADE_UNIQUE_CARDS: Record<ArcadeCardGameId, ArcadeUniqueCardSlot[
     { key: 'wdraw6', label: 'Comodín toma 6', group: 'Comodines', defaultColor: '#111827', badgeText: '+6' },
     { key: 'wdraw10', label: 'Comodín toma 10', group: 'Comodines', defaultColor: '#111827', badgeText: '+10' },
     { key: 'wroulette', label: 'Comodín ruleta de color', group: 'Comodines', defaultColor: '#111827', badgeText: '🎡' },
+  ],
+  morada: [
+    ...MORADA_CARDS.map((c) => ({ key: `reto-${c.id}`, label: `Reto ${c.id} · ${MORADA_KIND[c.kind]}: ${c.text}`, group: 'Cartas de reto', defaultColor: '#312e81', badgeText: String(c.points) })),
+    ...MORADA_GEMS.map((g) => ({ key: `gem-${g.id}`, label: `Gema ${g.id} · ${moradaGemName(g)}`, group: 'Gemas', defaultColor: g.colors[0] ? MORADA_COLORS[g.colors[0]] : '#a855f7', badgeText: String(g.id) })),
   ],
   lacuenta: [
     ...(

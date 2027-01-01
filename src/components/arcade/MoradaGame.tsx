@@ -22,7 +22,9 @@ import {
   type MRoundEntry,
   type MState,
 } from '../../games/morada/engine';
+import { closeRound, dealRound, grabberOf, newDigital, type DState } from '../../games/morada/digital';
 import { SeatToken } from '../kit/Pieces';
+import { DigitalCheck, DigitalTurn } from './MoradaDigital';
 import { Button } from '../ui/Button';
 import { ArcadeMatchSetupCard, ArcadeTopBar, ArcadeVictoryBanner, LastMoves, recordArcadeResultInStats, type ArcadeSeat } from './ArcadeSetupAndFinish';
 
@@ -33,6 +35,8 @@ interface Session {
   game: MState | null;
   recordInStats: boolean;
   soundOn: boolean;
+  mode?: 'digital' | 'mesa';
+  digital?: DState | null;
 }
 
 const emptyEntry = (): MRoundEntry => ({ points: 0, correct: 0, incomplete: 0, wrong: 0 });
@@ -75,6 +79,8 @@ export function MoradaGame({ customCover, onBackToLobby }: { customCover?: strin
   const [bonus, setBonus] = useState(0);
   const [curse, setCurse] = useState<string>('');
   const [nextEvent, setNextEvent] = useState<string>('');
+  const [mode, setMode] = useState<'digital' | 'mesa'>('digital');
+  const [digital, setDigital] = useState<DState | null>(null);
 
   const names = useMemo(() => Object.fromEntries(seats.map((s) => [s.id, s.name])), [seats]);
   const seatIdx = (pid: string) => seats.findIndex((s) => s.id === pid);
@@ -82,8 +88,8 @@ export function MoradaGame({ customCover, onBackToLobby }: { customCover?: strin
 
   useEffect(() => {
     if (phase !== 'playing' || !game) return;
-    saveArcadeSession<Session>(GAME, `Ronda ${game.round} de ${game.rounds}`, seats.map((s) => s.name).join(', '), { seats, game, recordInStats, soundOn });
-  }, [phase, game, seats, recordInStats, soundOn]);
+    saveArcadeSession<Session>(GAME, `Ronda ${game.round} de ${game.rounds}`, seats.map((s) => s.name).join(', '), { seats, game, recordInStats, soundOn, mode, digital });
+  }, [phase, game, seats, recordInStats, soundOn, mode, digital]);
 
   const ranking = useMemo(() => (game ? seats.map((s) => ({ seat: s, total: game.points[s.id] ?? 0 })).sort((a, b) => b.total - a.total || (game.cards[b.seat.id] ?? 0) - (game.cards[a.seat.id] ?? 0)) : []), [seats, game]);
 
@@ -104,6 +110,16 @@ export function MoradaGame({ customCover, onBackToLobby }: { customCover?: strin
     setCurse(suggest(CURSES, game.usedCurses));
     setNextEvent(game.events ? suggest(EVENTS, game.usedEvents) : '');
   }, [game?.phase, game?.round]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Mesa digital: se reparten las cartas de reto al empezar cada ronda.
+  useEffect(() => {
+    if (mode !== 'digital' || phase !== 'playing' || !game || game.phase !== 'ready') return;
+    setDigital((d) => {
+      const base = d ?? newDigital();
+      if (Object.keys(base.runs).length) return base;
+      return dealRound(base, Object.fromEntries(game.order.map((p) => [p, dealFor(game, p)])));
+    });
+  }, [mode, phase, game]);
 
   // Cuenta atrás «3, 2, 1, ¡a por las gemas!» (la pulsa alguien: no avanza sola por turnos).
   function countdown() {
@@ -148,6 +164,8 @@ export function MoradaGame({ customCover, onBackToLobby }: { customCover?: strin
           setGame(env.state.game);
           setRecordInStats(env.state.recordInStats);
           setSoundOn(env.state.soundOn);
+          setMode(env.state.mode ?? 'mesa');
+          setDigital(env.state.digital ?? null);
           setPhase('playing');
         }}
         onDiscardSaved={() => {
@@ -157,8 +175,8 @@ export function MoradaGame({ customCover, onBackToLobby }: { customCover?: strin
         onStartNew={startNew}
         rulesHighlight={
           <p>
-            <b>Acompañante de mesa, 2 a 6 jugadores.</b> Se juega con las gemas y las cartas de verdad; la app lleva las rondas, la cuenta atrás, las
-            maldiciones y eventos, el botín y los puntos.
+            <b>2 a 6 jugadores.</b> Mesa digital con las 65 gemas y las 100 cartas de reto (cada uno juega su turno con cronómetro), o acompañante
+            para jugar con la caja de verdad.
           </p>
         }
       />
@@ -170,6 +188,28 @@ export function MoradaGame({ customCover, onBackToLobby }: { customCover?: strin
     return (
       <div className="card mx-auto max-w-xl space-y-4 p-5">
         <p className="text-lg font-extrabold text-zinc-50">Preparación</p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {(
+            [
+              ['digital', 'Mesa digital', 'Las 65 gemas y las 100 cartas en la pantalla. Cada uno juega su turno con cronómetro y la app lo junta como si hubierais jugado a la vez.'],
+              ['mesa', 'Con la caja de verdad', 'Jugáis con las gemas y las cartas físicas; la app lleva la cuenta atrás, las rondas, el botín y los puntos.'],
+            ] as const
+          ).map(([id, t, d]) => (
+            <button key={id} type="button" onClick={() => setMode(id)} className={cn('rounded-xl border p-3 text-left', mode === id ? 'border-violet-400 bg-violet-500/15' : 'border-line bg-surface-2/40')}>
+              <p className="text-sm font-bold text-zinc-100">{t}</p>
+              <p className="text-[11px] text-zinc-400">{d}</p>
+            </button>
+          ))}
+        </div>
+        {mode === 'digital' ? (
+          <ul className="list-disc space-y-1 pl-5 text-sm text-zinc-300">
+            <li>
+              Se reparten <b>{cardsPerPlayer(n)} cartas de reto</b> a cada jugador y se juegan <b>{n <= 4 ? 5 : 4} rondas</b>.
+            </li>
+            <li>Las fotos de tus gemas y cartas se importan en Ajustes → Piezas (kit de La Morada Maldita). Sin fotos se ven dibujadas con su forma y color.</li>
+            <li>Las cartas de número de lados y la regla de la gema redonda las comprueba la app; el resto de retos los comprobáis entre todos.</li>
+          </ul>
+        ) : (
         <ul className="list-disc space-y-1 pl-5 text-sm text-zinc-300">
           <li>Extended las 65 gemas boca arriba, todas a la vista, con la joya morada en el centro.</li>
           <li>
@@ -179,6 +219,7 @@ export function MoradaGame({ customCover, onBackToLobby }: { customCover?: strin
             Mezclad las cartas de maldición/evento y poned <b>{n <= 4 ? 5 : 4}</b> a un lado: se juegan <b>{n <= 4 ? 5 : 4} rondas</b>. El resto, a la caja.
           </li>
         </ul>
+        )}
         <label className="flex cursor-pointer items-center justify-between rounded-xl border border-line bg-surface-2/40 px-3.5 py-2.5 text-xs">
           <span className="pr-2 text-zinc-200">
             <b>Variante con eventos</b>: la cara de evento que se ve afecta a todos esa ronda.
@@ -188,6 +229,7 @@ export function MoradaGame({ customCover, onBackToLobby }: { customCover?: strin
         <Button
           onClick={() => {
             setGame(newGame(seats.map((s) => s.id), { events: withEvents }));
+            setDigital(mode === 'digital' ? newDigital() : null);
             setPhase('playing');
           }}
         >
@@ -210,7 +252,7 @@ export function MoradaGame({ customCover, onBackToLobby }: { customCover?: strin
       <ArcadeTopBar
         gameId={GAME}
         eyebrow={`La Morada Maldita · ronda ${game.round} de ${game.rounds}`}
-        title={phase === 'finished' ? `🏆 ${winners(game).length > 1 ? 'Ganan' : 'Gana'} ${winners(game).map((p) => names[p]).join(' y ')}` : game.phase === 'playing' ? '¡A por las gemas!' : game.phase === 'check' ? 'Comprobación de los retos' : 'Preparad la ronda'}
+        title={phase === 'finished' ? `🏆 ${winners(game).length > 1 ? 'Ganan' : 'Gana'} ${winners(game).map((p) => names[p]).join(' y ')}` : game.phase === 'playing' || (mode === 'digital' && game.phase === 'ready') ? '¡A por las gemas!' : game.phase === 'check' ? 'Comprobación de los retos' : 'Preparad la ronda'}
         soundOn={soundOn}
         onToggleSound={() => setSoundOn((s) => !s)}
         onBackToLobby={onBackToLobby}
@@ -228,7 +270,7 @@ export function MoradaGame({ customCover, onBackToLobby }: { customCover?: strin
         </div>
       )}
 
-      {phase === 'playing' && game.phase === 'ready' && (
+      {phase === 'playing' && mode === 'mesa' && game.phase === 'ready' && (
         <div className="card space-y-4 p-4">
           <p className="text-sm text-zinc-200">
             Repartid las cartas de reto boca abajo, en fila.{' '}
@@ -256,7 +298,7 @@ export function MoradaGame({ customCover, onBackToLobby }: { customCover?: strin
         </div>
       )}
 
-      {phase === 'playing' && game.phase === 'playing' && (
+      {phase === 'playing' && mode === 'mesa' && game.phase === 'playing' && (
         <div className="card space-y-4 p-4">
           <div className="flex items-center justify-center gap-3">
             <Timer className="size-7 text-violet-300" />
@@ -278,7 +320,46 @@ export function MoradaGame({ customCover, onBackToLobby }: { customCover?: strin
         </div>
       )}
 
-      {phase === 'playing' && game.phase === 'check' && g && (
+      {phase === 'playing' && mode === 'digital' && digital && game.phase === 'ready' && (() => {
+        const pid = game.order.find((p) => !digital.played.includes(p));
+        if (!pid || !digital.runs[pid]) return null;
+        return (
+          <DigitalTurn
+            key={`${game.round}-${pid}`}
+            game={game}
+            d={digital}
+            pid={pid}
+            name={names[pid]}
+            soundOn={soundOn}
+            onChange={setDigital}
+            onDone={(d) => {
+              setDigital(d);
+              if (game.order.every((p) => d.played.includes(p))) {
+                const gb = grabberOf(d, game.order) ?? game.order[0];
+                setGame((x) => (x ? grab(start(x), gb, names) : x));
+              }
+            }}
+          />
+        );
+      })()}
+
+      {phase === 'playing' && mode === 'digital' && digital && game.phase === 'check' && g && (
+        <DigitalCheck
+          game={game}
+          d={digital}
+          names={names}
+          onFinish={(verdicts) => {
+            const endAt = digital.runs[g]?.doneAt ?? null;
+            const r = closeRound(digital, game.order, verdicts, endAt, g);
+            const cu = suggest(CURSES, game.usedCurses);
+            const ne = game.events && game.round < game.rounds ? suggest(EVENTS, game.usedEvents) : undefined;
+            setDigital(r.d);
+            setGame((x) => (x ? finishCheck(x, { entries: r.entries, bonusPoints: r.bonusPoints, curse: cu, nextEvent: ne }, names) : x));
+          }}
+        />
+      )}
+
+      {phase === 'playing' && mode === 'mesa' && game.phase === 'check' && g && (
         <div className="card space-y-4 p-4">
           <p className="text-sm text-zinc-200">
             Comprobad empezando por <b>{names[g]}</b> y en el sentido de las agujas del reloj. Apunta, para cada uno, los retos correctos (y los puntos de sus

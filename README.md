@@ -15,7 +15,7 @@ Web: <https://fsanperdev.github.io/game-home/> (se instala como app desde el nav
 
 | Dados | Cartas | Tablero |
 | --- | --- | --- |
-| Dados de Póker · Generala / Yahtzee · Farkle 5.000 · Martinetti | Flip 7 · Flip 7: With a Vengeance · Skyjo · Siete y Media · Jungo · Trio · Sushi Go! · Skull King · Friegas Tú · UNO Attack! · UNO Show 'Em No Mercy · La Cuenta · La Morada Maldita (acompañante de mesa) · VIRUS! | Monopoly Super Mario Galaxy La Película (con el tablero importado) |
+| Dados de Póker · Generala / Yahtzee · Farkle 5.000 · Martinetti | Flip 7 · Flip 7: With a Vengeance · Skyjo · Siete y Media · Jungo · Trio · Sushi Go! · Skull King · Friegas Tú · UNO Attack! · UNO Show 'Em No Mercy · La Cuenta · La Morada Maldita (mesa digital con las 65 gemas y las 100 cartas, o acompañante de mesa) · VIRUS! | Monopoly Super Mario Galaxy La Película (con el tablero importado) |
 
 ## Editar las piezas de un juego
 
@@ -34,6 +34,12 @@ En el Salón, botón **Piezas** de cada juego (o «Cambiar piezas» al preparar 
 - **Dados:** tamaño, color del cuerpo y de los puntos, e imagen para cada cara.
 - **Fichas** de cada jugador (forma, tamaño e imagen) y **tapete** (imagen de fondo y oscurecido).
 - **Exportar / Importar** el kit de un juego como fichero `.json`; **Restablecer** vuelve al original.
+
+**La Morada Maldita:** la mesa digital usa las 65 gemas y las 100 cartas de reto catalogadas de la caja (forma, colores, puntos
+y lados). Las fotos no están en el repositorio: se importan con el kit `kit-la-morada-maldita.json` en las Piezas del juego; sin
+fotos, las gemas se dibujan con su forma y sus colores y las cartas muestran lo que piden. Cada jugador juega su turno con
+cronómetro y la app lo junta como si hubierais jugado a la vez. Las cartas de número de lados (y la regla de la gema redonda) se
+comprueban solas; el resto de retos los comprobáis entre todos, como en la caja.
 
 Las reglas de cada juego no cambian; sus opciones (puntos objetivo, rondas…) están en **Ajustes** del juego.
 

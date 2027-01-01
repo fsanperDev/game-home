@@ -158,7 +158,7 @@ function SettingsDialogBody({
 }: SettingsDialogProps & { gameId: ArcadeGameId }) {
   const navigate = useNavigate();
   const meta = ARCADE_GAMES.find((g) => g.id === gameId)!;
-  const isCardGame = Boolean(meta.isCardGame) && (gameId === 'flip7' || gameId === 'skyjo' || gameId === 'siete_media' || gameId === 'flip7v' || gameId === 'jungo' || gameId === 'virus' || gameId === 'trio' || gameId === 'sushigo' || gameId === 'skullking' || gameId === 'friegas' || gameId === 'unoattack' || gameId === 'nomercy' || gameId === 'lacuenta');
+  const isCardGame = Boolean(meta.isCardGame) && (gameId === 'flip7' || gameId === 'skyjo' || gameId === 'siete_media' || gameId === 'flip7v' || gameId === 'jungo' || gameId === 'virus' || gameId === 'trio' || gameId === 'sushigo' || gameId === 'skullking' || gameId === 'friegas' || gameId === 'unoattack' || gameId === 'nomercy' || gameId === 'lacuenta' || gameId === 'morada');
 
   const [tab, setTab] = useState<'options' | 'rules' | 'cards'>(initialTab);
   const [coverOpen, setCoverOpen] = useState(false);

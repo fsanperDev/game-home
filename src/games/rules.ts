@@ -243,7 +243,7 @@ export const LACUENTA_RULES: ArcadeRulesSpec = {
 };
 
 export const MORADA_RULES: ArcadeRulesSpec = {
-  objective: 'Conseguir el mayor número de puntos completando los retos de las cartas con las gemas necesarias a lo largo de varias rondas. En la app, un acompañante de mesa: las gemas y las cartas son las de verdad.',
+  objective: 'Conseguir el mayor número de puntos completando los retos de las cartas con las gemas necesarias a lo largo de varias rondas. En la app: mesa digital con las 65 gemas y las 100 cartas, o acompañante para jugar con la caja de verdad.',
   setup: [
     '65 gemas boca arriba extendidas, todas a la vista, con la joya morada en el centro. Se reparten cartas de reto: 5 con 2 y 3 jugadores; 4 con 4, 5 y 6. En fila y boca abajo, sin mirarlas.',
     'Se ponen 5 cartas de maldición/evento (4 con 5 y 6 jugadores): son las rondas de la partida.',
@@ -256,6 +256,7 @@ export const MORADA_RULES: ArcadeRulesSpec = {
     'Comprobación desde quien cogió la joya y en el sentido de las agujas del reloj: los correctos se guardan (puntos al final) y los incorrectos se descartan. Los no completados van bajo la joya como botín.',
     'Quien coja la joya se lleva el botín si no ha fallado ninguno; si falla, el botín sigue y crece. Si acierta todo y no hay botín (como en la primera ronda), roba 2 cartas de reto de premio.',
     'Quien coge la joya recibe una maldición para la ronda siguiente (solo una a la vez; no se acumulan). Variante con eventos: la cara de evento visible afecta a todos esa ronda.',
+    'Mesa digital (adaptación a un solo dispositivo): cada jugador juega su turno con cronómetro y la app guarda el segundo en que coge cada gema. Una gema que otro cogió antes desaparece de la mesa en ese segundo; si dos cogen la misma, se la queda quien la cogió antes. Quien termina antes coge la joya y lo que los demás completaron después cuenta como no completado.',
   ],
   scoring: ['Tras las rondas, gana quien más puntos tenga (los de las esquinas de sus retos). Empate: más cartas de reto; si sigue, se comparte la victoria.'],
 };
