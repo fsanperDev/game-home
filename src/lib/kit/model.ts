@@ -91,7 +91,7 @@ export interface PieceSlot {
   value?: number;
 }
 
-export const CARD_GAMES = ['flip7', 'skyjo', 'siete_media', 'flip7v', 'jungo', 'virus', 'trio', 'sushigo', 'skullking', 'friegas', 'unoattack', 'nomercy'] as const;
+export const CARD_GAMES = ['flip7', 'skyjo', 'siete_media', 'flip7v', 'jungo', 'virus', 'trio', 'sushigo', 'skullking', 'friegas', 'unoattack', 'nomercy', 'lacuenta'] as const;
 export const DICE_GAMES = ['poker_dice', 'yahtzee', 'farkle', 'martinetti'] as const;
 export const isCardGame = (id: ArcadeGameId) => (CARD_GAMES as readonly string[]).includes(id);
 export const isDiceGame = (id: ArcadeGameId) => (DICE_GAMES as readonly string[]).includes(id);
@@ -127,6 +127,8 @@ export function cardSlots(id: ArcadeGameId): PieceSlot[] {
     if (id === 'friegas' && s.key.startsWith('dish-')) Object.assign(slot, { count: 0, countMax: 54 });
     // UNO Show 'Em No Mercy: las instrucciones solo dicen «168 cartas»; quien juega indica cuántas hay de cada una.
     if (id === 'nomercy') Object.assign(slot, { count: 0, countMax: 40 });
+    // La Cuenta: el reglamento no da los precios de las 48 tapas; quien juega indica cuántas hay de cada precio.
+    if (id === 'lacuenta' && /^(veg|meat|fish)-\d+$/.test(s.key)) Object.assign(slot, { count: 0, countMax: 48 });
     return slot;
   });
 }
@@ -191,6 +193,7 @@ export const DEFAULT_CARD_SHAPE: Record<(typeof CARD_GAMES)[number], CardShape> 
   friegas: { width: 56, height: 56, radius: 8, border: 2, borderColor: '#ffffffd9' },
   unoattack: { width: 50, height: 76, radius: 8, border: 2, borderColor: '#ffffffd9' },
   nomercy: { width: 50, height: 76, radius: 8, border: 2, borderColor: '#ffffffd9' },
+  lacuenta: { width: 52, height: 78, radius: 8, border: 2, borderColor: '#ffffffd9' },
 };
 
 export const CARD_PRESETS: { id: string; label: string; ratio: [number, number] }[] = [
@@ -352,8 +355,14 @@ export const FIXED_DECKS: Partial<Record<ArcadeGameId, Record<string, number>>> 
 export const friegasDishes = (kit: GameKit): Record<number, number> =>
   Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [n, Math.max(0, Math.round(kit.cards.counts[`dish-${n}`] ?? 0))]).filter(([, c]) => c > 0));
 
+/** La Cuenta: tapas por «tipo-precio» según el kit. */
+export const lacuentaTapas = (kit: GameKit): Record<string, number> =>
+  Object.fromEntries(Object.entries(kit.cards.counts).filter(([k, v]) => /^(veg|meat|fish)-\d+$/.test(k) && v > 0).map(([k, v]) => [k, Math.round(v)]));
+
 export const deckSize = (id: ArcadeGameId, kit: GameKit) =>
-  id === 'friegas'
+  id === 'lacuenta'
+    ? Object.values(lacuentaTapas(kit)).reduce((a, b) => a + b, 0) + 52
+    : id === 'friegas'
     ? Object.values(friegasDishes(kit)).reduce((a, b) => a + b, 0) + 10
     : FIXED_DECKS[id] ? Object.values(FIXED_DECKS[id]!).reduce((a, b) => a + b, 0) : cardSlots(id).reduce((n, s) => n + (kit.cards.counts[s.key] ?? s.count ?? 1), 0);
 
@@ -370,6 +379,8 @@ export function deckProblems(id: ArcadeGameId, kit: GameKit): string | null {
     if (dishes !== 54)
       return `Friegas Tú lleva 54 cartas de cacharro, pero el reglamento no dice cuántas hay de cada número. Indica en cada cacharro cuántas copias tiene tu caja (ahora suman ${dishes}).`;
   }
+  if (id === 'lacuenta' && total - 52 !== 48)
+    return `La Cuenta lleva 48 cartas de tapa, pero el reglamento no dice qué precio tiene cada una. Indica cuántas hay de cada tipo y precio según tu caja (ahora suman ${total - 52}).`;
   if (id === 'nomercy' && total !== 168)
     return `UNO Show 'Em No Mercy lleva 168 cartas, pero las instrucciones no dicen cuántas hay de cada una. Indica las copias de cada carta según tu caja (ahora suman ${total}).`;
   if (id === 'siete_media' && total < 12) return `Siete y Media necesita al menos 12 cartas (ahora hay ${total}).`;

@@ -223,3 +223,21 @@ export const NOMERCY_RULES: ArcadeRulesSpec = {
     'Opcional: el ganador de la mano suma las cartas de los rivales (números su valor, acción de color 20, comodín 50) y 250 por cada jugador eliminado. Gana quien llega a 1000.',
   ],
 };
+
+export const LACUENTA_RULES: ArcadeRulesSpec = {
+  objective: 'Os vais de tapas de bar en bar y en cada bar alguien paga la cuenta. Cuando a alguien se le acaban los ahorros, gana quien tenga más.',
+  setup: [
+    '100 cartas: 48 de tapa (vegetal, carne y pescado), 10 de vino y 42 especiales. El reglamento no dice el precio de cada tapa: indícalo según tu caja.',
+    'Ahorros: 3 participantes 900 €, 4 → 1.000 €, 5 → 1.100 €, 6 → 1.200 €, 7 → 1.300 €, 8 → 1.400 €. Se reparten 5 cartas. Empieza quien haya pagado una cuenta más recientemente.',
+  ],
+  howToPlay: [
+    'Cada bar es una ronda. En tu turno juegas 1 carta y no robas; luego sigue el de la izquierda.',
+    'Cada tipo de tapa tiene una pila que se abre con cualquier precio; las siguientes, del mismo tipo y de igual o mayor precio. Siempre puedes jugar un vino.',
+    'Si no puedes jugar, pides la cuenta. También puedes pedirla cuando quieras si ya se han jugado en la ronda tantas cartas como participantes.',
+    'Al pedirla, quien quiera juega sus cartas de después de la cuenta. Después quien la pidió suma todo lo jugado y lo paga (si sale negativo, nada).',
+    'Si se jugaron menos cartas que participantes, quien pagó descarta toda su mano y no aumenta. Si no, descarta las que quiera y aumenta su mano en 1 (máximo 10 cartas). Todos roban hasta 5 + sus aumentos. Empieza el siguiente bar quien pagó.',
+    'Vino: conjuntos de hasta 5 (30, 60, 120, 180 y 240 €). Plato quemado (−20 €): sobre una pila sin mirar el precio; ese tipo queda bloqueado. Premium: junto a una tapa o un plato quemado, dobla su valor. Cambio de sentido: invierte el orden. Toilette: al baño hasta tu próximo turno. Café: con al menos una tapa de cada tipo; el resto de la ronda ya no se piden vinos, tapas, platos quemados, cambios de sentido ni la tarta. Tarta de cumpleaños (40 €): no estás obligado a jugar y no pagas ni pides la cuenta.',
+    'Después de la cuenta: A medias (pagas la mitad con quien elijas), A pachas (se divide entre todos menos quien esté en el baño o de cumpleaños), Propina (se suma el precio de la tapa más barata).',
+  ],
+  scoring: ['Gana quien tenga más ahorros cuando a alguien se le acaban. Si hay empate, se comparte la victoria.'],
+};

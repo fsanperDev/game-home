@@ -1,6 +1,6 @@
 import { api } from './api';
 import { isViewOnlyMode } from './editLock';
-import { FLIP7V_RULES, FRIEGAS_RULES, NOMERCY_RULES, UNOATTACK_RULES, GALAXY_RULES, JUNGO_RULES, SKULLKING_RULES, SUSHIGO_RULES, TRIO_RULES, VIRUS_RULES } from '../games/rules';
+import { FLIP7V_RULES, FRIEGAS_RULES, LACUENTA_RULES, NOMERCY_RULES, UNOATTACK_RULES, GALAXY_RULES, JUNGO_RULES, SKULLKING_RULES, SUSHIGO_RULES, TRIO_RULES, VIRUS_RULES } from '../games/rules';
 
 export type ArcadeGameId =
   | 'poker_dice'
@@ -18,6 +18,7 @@ export type ArcadeGameId =
   | 'friegas'
   | 'unoattack'
   | 'nomercy'
+  | 'lacuenta'
   | 'virus'
   | 'galaxy';
 
@@ -355,6 +356,19 @@ export const ARCADE_GAMES: readonly ArcadeGameMeta[] = [
     defaultRules: NOMERCY_RULES,
   },
   {
+    id: 'lacuenta',
+    catalogGameId: 'la-cuenta',
+    title: 'La Cuenta',
+    subtitle: 'De tapas de bar en bar: pide platos, vinos y cafés… y que no te toque pagar la cuenta.',
+    badge: 'Tapas',
+    playersLabel: '3–8 Jug. / CPU',
+    color: '#EA580C',
+    secondaryColor: '#0F766E',
+    emoji: '🍷',
+    isCardGame: true,
+    defaultRules: LACUENTA_RULES,
+  },
+  {
     id: 'virus',
     catalogGameId: 'virus',
     title: 'VIRUS!',
@@ -387,6 +401,9 @@ export const TRIO_COLORS: Record<number, string> = {
   7: '#bb9d56', 8: '#079fa2', 9: '#af255c', 10: '#e6af1d', 11: '#bccf31', 12: '#27a1d9',
 };
 
+/** Precios posibles de las tapas en Piezas (el reglamento no da la lista). */
+export const LACUENTA_PRICES = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+
 const UNO_COLORS = [
   ['red', 'rojo', '#dc2626'],
   ['yellow', 'amarillo', '#eab308'],
@@ -395,7 +412,7 @@ const UNO_COLORS = [
 ] as const;
 
 /** Catálogo de cartas ÚNICAS personalizables por juego (sin duplicar copias idénticas del mazo). */
-export type ArcadeCardGameId = 'flip7' | 'skyjo' | 'siete_media' | 'flip7v' | 'jungo' | 'virus' | 'trio' | 'sushigo' | 'skullking' | 'friegas' | 'unoattack' | 'nomercy';
+export type ArcadeCardGameId = 'flip7' | 'skyjo' | 'siete_media' | 'flip7v' | 'jungo' | 'virus' | 'trio' | 'sushigo' | 'skullking' | 'friegas' | 'unoattack' | 'nomercy' | 'lacuenta';
 
 const VIRUS_COLORS = [
   ['red', 'rojo', '#dc2626', '❤️'],
@@ -579,6 +596,27 @@ export const ARCADE_UNIQUE_CARDS: Record<ArcadeCardGameId, ArcadeUniqueCardSlot[
     { key: 'wdraw10', label: 'Comodín toma 10', group: 'Comodines', defaultColor: '#111827', badgeText: '+10' },
     { key: 'wroulette', label: 'Comodín ruleta de color', group: 'Comodines', defaultColor: '#111827', badgeText: '🎡' },
   ],
+  lacuenta: [
+    ...(
+      [
+        ['veg', 'vegetal', '#65a30d'],
+        ['meat', 'carne', '#ea580c'],
+        ['fish', 'pescado', '#4f46e5'],
+      ] as const
+    ).flatMap(([t, name, color]) =>
+      LACUENTA_PRICES.map((p) => ({ key: `${t}-${p}`, label: `Tapa de ${name} ${p} €`, group: `Tapas de ${name}`, defaultColor: color, badgeText: `${p}€` })),
+    ),
+    { key: 'wine', label: 'Vino', group: 'Vino y especiales', defaultColor: '#0f766e', badgeText: '🍷' },
+    { key: 'burnt', label: 'Plato quemado', group: 'Vino y especiales', defaultColor: '#27272a', badgeText: '🔥' },
+    { key: 'reverse', label: 'Cambio de sentido', group: 'Vino y especiales', defaultColor: '#0891b2', badgeText: '⇄' },
+    { key: 'premium', label: 'Premium', group: 'Vino y especiales', defaultColor: '#ca8a04', badgeText: '×2' },
+    { key: 'toilet', label: 'Toilette', group: 'Vino y especiales', defaultColor: '#7c3aed', badgeText: 'WC' },
+    { key: 'coffee', label: 'Café', group: 'Vino y especiales', defaultColor: '#78350f', badgeText: '☕' },
+    { key: 'cake', label: 'Tarta de cumpleaños', group: 'Vino y especiales', defaultColor: '#db2777', badgeText: '🎂' },
+    { key: 'half', label: 'A medias', group: 'Después de la cuenta', defaultColor: '#1f2937', badgeText: '½' },
+    { key: 'split', label: 'A pachas', group: 'Después de la cuenta', defaultColor: '#1f2937', badgeText: '÷' },
+    { key: 'tip', label: 'Propina', group: 'Después de la cuenta', defaultColor: '#1f2937', badgeText: '🪙' },
+  ],
   jungo: [
     ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({
       key: `num-${n}`,
@@ -649,6 +687,7 @@ export const DEFAULT_ARCADE_CONFIGS: Record<ArcadeGameId, ArcadeGameConfig> = {
   friegas: {},
   unoattack: {},
   nomercy: {},
+  lacuenta: {},
   virus: {},
   galaxy: {},
 };
