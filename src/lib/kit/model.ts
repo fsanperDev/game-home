@@ -6,7 +6,7 @@
  * (recortar / encajar / estirar, posición y zoom), así que el tamaño de las cartas es libre.
  */
 import { DISH_COUNTS_FROM_SHEETS as FRIEGAS_DISH_COUNTS, OLD_SHEET_COUNTS as FRIEGAS_OLD_COUNTS } from '../../games/friegas/engine';
-import { ARCADE_UNIQUE_CARDS, type ArcadeGameId } from '../arcadeStore';
+import { ARCADE_UNIQUE_CARDS, LACUENTA_COPIES_PER_PRICE, type ArcadeGameId } from '../arcadeStore';
 
 export type ArtFit = 'cover' | 'contain' | 'fill';
 
@@ -131,8 +131,8 @@ export function cardSlots(id: ArcadeGameId): PieceSlot[] {
     if (id === 'friegas' && s.key.startsWith('dish-')) Object.assign(slot, { count: FRIEGAS_DISH_COUNTS[Number(s.key.slice(5))], countMax: 60 });
     // UNO Show 'Em No Mercy: las instrucciones solo dicen «168 cartas»; quien juega indica cuántas hay de cada una.
     if (id === 'nomercy') Object.assign(slot, { count: 0, countMax: 40 });
-    // La Cuenta: el reglamento no da los precios de las 48 tapas; quien juega indica cuántas hay de cada precio.
-    if (id === 'lacuenta' && /^(veg|meat|fish)-\d+$/.test(s.key)) Object.assign(slot, { count: 0, countMax: 48 });
+    // La Cuenta: tapas de la caja, 2 de cada precio (10 a 70 y 100 €) por tipo: 48 en total.
+    if (id === 'lacuenta' && /^(veg|meat|fish)-\d+$/.test(s.key)) Object.assign(slot, { count: LACUENTA_COPIES_PER_PRICE, countMax: 48 });
     return slot;
   });
 }
@@ -285,6 +285,11 @@ export function cleanKit(id: ArcadeGameId, raw: unknown): GameKit {
     const rv = (c.values as Record<string, unknown> | undefined)?.[s.key];
     if (s.value !== undefined && rv !== undefined) values[s.key] = Math.round(clamp(rv, -20, 50, s.value) * 2) / 2;
   }
+  // La Cuenta: si lo guardado no suma las 48 tapas (o es de antes, sin precios), se pone el reparto de la caja.
+  if (id === 'lacuenta') {
+    const keys = slots.filter((s) => /^(veg|meat|fish)-\d+$/.test(s.key)).map((s) => s.key);
+    if (keys.reduce((a, k) => a + (counts[k] ?? 0), 0) !== 48) for (const k of keys) counts[k] = LACUENTA_COPIES_PER_PRICE;
+  }
   // Friegas Tú: un kit con el reparto antiguo (10 de cada) o sin cacharros pasa al reparto de la caja.
   if (id === 'friegas') {
     const nums = [1, 2, 3, 4, 5, 6];
@@ -392,7 +397,7 @@ export function deckProblems(id: ArcadeGameId, kit: GameKit): string | null {
     if (dishes < 1) return 'Friegas Tú necesita cartas de cacharro: indica cuántas hay de cada número.';
   }
   if (id === 'lacuenta' && total - 52 !== 48)
-    return `La Cuenta lleva 48 cartas de tapa, pero el reglamento no dice qué precio tiene cada una. Indica cuántas hay de cada tipo y precio según tu caja (ahora suman ${total - 52}).`;
+    return `La Cuenta lleva 48 cartas de tapa (2 de cada precio, de 10 a 70 y 100 €, por tipo); ahora suman ${total - 52}.`;
   if (id === 'nomercy' && total !== 168)
     return `UNO Show 'Em No Mercy lleva 168 cartas, pero las instrucciones no dicen cuántas hay de cada una. Indica las copias de cada carta según tu caja (ahora suman ${total}).`;
   if (id === 'siete_media' && total < 12) return `Siete y Media necesita al menos 12 cartas (ahora hay ${total}).`;

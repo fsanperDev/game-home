@@ -227,7 +227,7 @@ export const NOMERCY_RULES: ArcadeRulesSpec = {
 export const LACUENTA_RULES: ArcadeRulesSpec = {
   objective: 'Os vais de tapas de bar en bar y en cada bar alguien paga la cuenta. Cuando a alguien se le acaban los ahorros, gana quien tenga más.',
   setup: [
-    '100 cartas: 48 de tapa (vegetal, carne y pescado), 10 de vino y 42 especiales. El reglamento no dice el precio de cada tapa: indícalo según tu caja.',
+    '100 cartas: 48 de tapa (vegetal, carne y pescado), 10 de vino y 42 especiales. Cada tipo de tapa tiene dos cartas de cada precio: 10, 20, 30, 40, 50, 60, 70 y 100 €.',
     'Ahorros: 3 participantes 900 €, 4 → 1.000 €, 5 → 1.100 €, 6 → 1.200 €, 7 → 1.300 €, 8 → 1.400 €. Se reparten 5 cartas. Empieza quien haya pagado una cuenta más recientemente.',
   ],
   howToPlay: [

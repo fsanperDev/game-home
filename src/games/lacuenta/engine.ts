@@ -3,7 +3,7 @@
  *
  *  - 100 cartas: 48 de tapa (vegetal, carne y pescado, cada una con su precio), 10 de vino y 42 especiales:
  *    8 Plato quemado (−20 €), 4 Cambio de sentido, 4 Premium, 5 Toilette, 10 Café, 1 Tarta de cumpleaños (40 €),
- *    3 A medias, 1 A pachas y 6 Propina. El reglamento no dice qué precios tienen las 48 tapas: los indica quien juega.
+ *    3 A medias, 1 A pachas y 6 Propina. Tapas de la caja: de cada tipo, 2 cartas de 10, 20, 30, 40, 50, 60, 70 y 100 €.
  *  - 3 a 8 participantes. Ahorros iniciales: 3 → 900 €, 4 → 1.000 €, 5 → 1.100 €, 6 → 1.200 €, 7 → 1.300 €, 8 → 1.400 €.
  *    Se reparten 5 cartas. Empieza quien haya pagado una cuenta más recientemente.
  *  - Cada bar es una ronda. En tu turno juegas 1 carta y no robas. Cada tipo de tapa tiene una pila que se abre con

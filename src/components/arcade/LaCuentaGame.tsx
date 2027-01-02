@@ -115,8 +115,8 @@ function TapaEditor() {
     <div className="space-y-2">
       <p className="text-sm font-extrabold text-zinc-50">Las 48 tapas de tu caja</p>
       <p className="text-xs text-zinc-400">
-        El reglamento dice que hay 48 cartas de tapa de tres tipos, pero no qué precio tiene cada una. Cuenta cuántas hay de cada tipo y precio y apúntalas aquí
-        una vez (se guardan en Piezas).
+        Tu caja trae 48 tapas: vegetales, carnes y pescados de 10, 20, 30, 40, 50, 60, 70 y 100 €, dos cartas de cada precio. Si alguna vez cambian,
+        apúntalo aquí (se guarda en Piezas).
       </p>
       <div className="overflow-x-auto">
         <table className="text-xs text-zinc-300">
@@ -261,8 +261,7 @@ export function LaCuentaGame({ customCover, onBackToLobby }: { customCover?: str
         onStartNew={startNew}
         rulesHighlight={
           <p>
-            <b>3 a 8 participantes.</b> De bar en bar pidiendo tapas, vinos y cafés; quien pide la cuenta la paga. Antes de empezar tendrás que indicar los
-            precios de las 48 tapas de tu caja.
+            <b>3 a 8 participantes.</b> De bar en bar pidiendo tapas, vinos y cafés; quien pide la cuenta la paga.
           </p>
         }
       />

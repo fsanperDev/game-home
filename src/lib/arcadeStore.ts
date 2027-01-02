@@ -418,7 +418,9 @@ export const TRIO_COLORS: Record<number, string> = {
 };
 
 /** Precios posibles de las tapas en Piezas (el reglamento no da la lista). */
-export const LACUENTA_PRICES = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+/** Precios de las tapas de La Cuenta en la caja: 10 a 70 y 100 €, dos cartas de cada precio por tipo (48 en total). */
+export const LACUENTA_PRICES = [10, 20, 30, 40, 50, 60, 70, 100];
+export const LACUENTA_COPIES_PER_PRICE = 2;
 
 const UNO_COLORS = [
   ['red', 'rojo', '#dc2626'],
