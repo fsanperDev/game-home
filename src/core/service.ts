@@ -110,11 +110,17 @@ export function createService(repo: Repo, seedGames: () => GameDoc[]) {
         repo.setSetting('__initial_seed_done_v1', '1', { silent: true });
       }
       // Juegos añadidos después de la primera siembra (Game Home): se crean si faltan y no se borraron.
-      for (const id of ['flip7-vengeance', 'jungo', 'monopoly-galaxy', 'trio', 'uno-attack', 'uno-no-mercy', 'la-morada-maldita', 'mal-trago']) {
+      for (const id of ['flip7-vengeance', 'jungo', 'monopoly-galaxy', 'trio', 'uno-attack', 'uno-no-mercy', 'la-morada-maldita']) {
         if (deletedSeedIds.has(id) || repo.get<GameDoc>('games', id)) continue;
         const seed = seedGames().find((g) => g.id === id);
         if (seed) repo.put('games', { ...seed, updated_at: seed.updated_at ?? epochIso }, { preserveTimestamp: true });
       }
+      // Mal Trago se quitó de la app (hace falta interactuar con los jugadores): se borra su ficha si no tiene partidas.
+      if (repo.get<GameDoc>('games', 'mal-trago') && !repo.all<{ game_id?: string }>('matches').some((m) => m.game_id === 'mal-trago')) {
+        repo.delete('games', 'mal-trago');
+      }
+      // Y las piezas que se hubieran importado para él (fotos del kit).
+      if (repo.getSetting('gamehome.kit.v1.maltrago') !== null) repo.deleteSetting('gamehome.kit.v1.maltrago');
       const migrationDone = repo.getSetting('__migrated_dados_matrix_v1');
       const existingCubilete = repo.get<GameDoc>('games', 'cubilete');
       const officialDados = seedGames().find((s) => s.id === 'cubilete');

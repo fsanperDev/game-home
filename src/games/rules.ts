@@ -242,24 +242,6 @@ export const LACUENTA_RULES: ArcadeRulesSpec = {
   scoring: ['Gana quien tenga más ahorros cuando a alguien se le acaban. Si hay empate, se comparte la victoria.'],
 };
 
-export const MALTRAGO_RULES: ArcadeRulesSpec = {
-  objective: 'Ser el único goblin superviviente: sobrevive a las pociones mortales de la bruja siendo el único goblin vivo.',
-  setup: [
-    'Cada goblin recibe una poción mortal, tres seguras (barajadas, boca abajo, en fila), una carta de goblin con el lado «goblin vivo» arriba y una ficha de antídoto.',
-    'El mazo de acciones, barajado y boca abajo en el centro. Las pociones, goblins y antídotos sobrantes, junto a él. Empieza el jugador con la piel más verde.',
-  ],
-  howToPlay: [
-    'Por turnos y en el sentido de las agujas del reloj: roba la carta de arriba del mazo de acciones y haz lo que dice. Los conjuros se quedan junto a tu carta de goblin.',
-    'Beber es elegir al azar una de tus pociones y darle la vuelta (vuelve a su pila). Segura: no pasa nada. Mortal: te conviertes en fantasma, salvo que uses un antídoto (no es obligatorio).',
-    'Si te quedas sin pociones, coges una segura y una mortal. Si beben varios, lo hacen de uno en uno, en el orden del turno empezando por quien sacó la carta.',
-    'Los fantasmas descartan sus pociones, pero conservan antídotos y conjuros; siguen robando cartas, pero no beben ni cumplen conjuros. Si durante su turno consiguen que otro goblin se convierta en fantasma, resucitan con una mortal y una segura.',
-    'Cartas con icono de fantasma: si las saca un fantasma, se la envía a un goblin vivo y es este quien sufre su efecto. «Dos veces»: si con la primera te conviertes en fantasma, no bebes la segunda.',
-    'Conjuros: el primer goblin vivo que rompa la condición bebe en el acto. Si por eso se convierte en fantasma, quien lanzó el conjuro resucita (salvo que sea el mismo). En la app, un botón marca quién lo ha roto; el acogedor y la precaución extrema los aplica ella sola.',
-    'La BeZtia (opcional): en el mazo o junto a él. Quien la tenga bebe una poción extra cada vez que le toque beber; si se convierte en fantasma, la regala a un goblin vivo.',
-  ],
-  scoring: ['Gana el último goblin vivo. Si todos acaban convertidos en fantasma, no hay ganador. Si se acaba el mazo (el manual no lo dice), la app baraja los descartes.'],
-};
-
 export const MORADA_RULES: ArcadeRulesSpec = {
   objective: 'Conseguir el mayor número de puntos completando los retos de las cartas con las gemas necesarias a lo largo de varias rondas. En la app: mesa digital con las 65 gemas y las 100 cartas, o acompañante para jugar con la caja de verdad.',
   setup: [

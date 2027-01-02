@@ -8,7 +8,6 @@ import { UnoAttackGame } from '../components/arcade/UnoAttackGame';
 import { NoMercyGame } from '../components/arcade/NoMercyGame';
 import { LaCuentaGame } from '../components/arcade/LaCuentaGame';
 import { MoradaGame } from '../components/arcade/MoradaGame';
-import { MalTragoGame } from '../components/arcade/MalTragoGame';
 import { VirusGame } from '../components/arcade/VirusGame';
 import { GalaxyGame } from '../components/arcade/GalaxyGame';
 import { BookOpen, Clock, Gamepad2, Layers, Play, Search, SlidersHorizontal, Sparkles, Trash2, Users, X } from 'lucide-react';
@@ -60,7 +59,7 @@ function matchesQuery(g: (typeof ARCADE_GAMES)[number], q: string) {
  * Juegos del Salón cuya ficha del catálogo es la del mismo juego (de ahí salen duración, editorial y portada).
  * Los de dados comparten la ficha genérica «Dados» y Siete y Media no tiene ficha propia.
  */
-const OWN_CATALOG = new Set<ArcadeGameId>(['flip7', 'skyjo', 'flip7v', 'jungo', 'trio', 'sushigo', 'skullking', 'friegas', 'unoattack', 'nomercy', 'lacuenta', 'morada', 'maltrago', 'virus', 'galaxy']);
+const OWN_CATALOG = new Set<ArcadeGameId>(['flip7', 'skyjo', 'flip7v', 'jungo', 'trio', 'sushigo', 'skullking', 'friegas', 'unoattack', 'nomercy', 'lacuenta', 'morada', 'virus', 'galaxy']);
 
 export default function PlayDicePage() {
   const [params, setParams] = useSearchParams();
@@ -191,9 +190,6 @@ export default function PlayDicePage() {
   }
   if (activeGameId === 'lacuenta') {
     return <LaCuentaGame customCover={customCovers.lacuenta} onBackToLobby={backToLobby} />;
-  }
-  if (activeGameId === 'maltrago') {
-    return <MalTragoGame customCover={customCovers.maltrago} onBackToLobby={backToLobby} />;
   }
   if (activeGameId === 'morada') {
     return <MoradaGame customCover={customCovers.morada} onBackToLobby={backToLobby} />;

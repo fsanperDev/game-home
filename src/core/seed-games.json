@@ -2758,59 +2758,5 @@
     "local_pdf_name": null,
     "special_cards": [],
     "special_cards_shape": "rect"
-  },
-  {
-    "name": "Mal Trago",
-    "emoji": "🧪",
-    "color": "#65A30D",
-    "category": "Clásico",
-    "description": "Goblins que prueban las pociones de la bruja: roba cartas de acción, bebe pociones al azar, usa antídotos y conjuros… y sé el último goblin vivo.",
-    "rules": [
-      "Roba una carta de acción en tu turno y haz lo que dice.",
-      "Beber es dar la vuelta a una poción al azar: la mortal te convierte en fantasma salvo que uses un antídoto."
-    ],
-    "mode": "points",
-    "win_condition": "high",
-    "end_type": "target",
-    "target_score": null,
-    "target_by_players": {},
-    "rounds_count": null,
-    "start_scores": {},
-    "start_score_default": 0,
-    "entry_mode": "free",
-    "entry_label": "victorias",
-    "default_entry": null,
-    "alert_margin": 100,
-    "min_players": 2,
-    "max_players": 10,
-    "aliases": [
-      "mal trago",
-      "maltrago"
-    ],
-    "manufacturer": "Rocket Lemon Games",
-    "objective": "Ser el único goblin superviviente.",
-    "setup": [
-      "Cada goblin: 1 poción mortal, 3 seguras, 1 carta de goblin y 1 antídoto.",
-      "Mazo de acciones boca abajo en el centro."
-    ],
-    "scoring_notes": [
-      "Gana el último goblin vivo; puede acabar sin ganador."
-    ],
-    "rules_url": "",
-    "image_url": null,
-    "images": [],
-    "bgg_id": null,
-    "teams": false,
-    "id": "mal-trago",
-    "is_custom": false,
-    "sort_order": 101,
-    "hidden": false,
-    "duration_text": "",
-    "similar_games": [],
-    "rules_pdf_url": "",
-    "rules_pdf_text": "",
-    "local_pdf_name": null,
-    "special_cards": [],
-    "special_cards_shape": "rect"
   }
 ]
