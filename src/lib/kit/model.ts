@@ -5,7 +5,7 @@
  * se guardan reducidas (data URL) y se adaptan al tamaño de la pieza con su encuadre
  * (recortar / encajar / estirar, posición y zoom), así que el tamaño de las cartas es libre.
  */
-import { DISH_COUNTS_FROM_SHEETS as FRIEGAS_DISH_COUNTS } from '../../games/friegas/engine';
+import { DISH_COUNTS_FROM_SHEETS as FRIEGAS_DISH_COUNTS, OLD_SHEET_COUNTS as FRIEGAS_OLD_COUNTS } from '../../games/friegas/engine';
 import { ACTIONS as MALTRAGO_ACTIONS } from '../../games/maltrago/engine';
 import { ARCADE_UNIQUE_CARDS, type ArcadeGameId } from '../arcadeStore';
 
@@ -125,8 +125,8 @@ export function cardSlots(id: ArcadeGameId): PieceSlot[] {
     if (id === 'flip7') Object.assign(slot, { count: flip7DefaultCount(s.key), countMax: 20 });
     if (id === 'skyjo') Object.assign(slot, { count: skyjoDefaultCount(s.key), countMax: 20 });
     if (id === 'siete_media') Object.assign(slot, { count: 1, countMax: 4, value: sieteDefaultValue(s.key) });
-    // Friegas Tú: 10 de cada número, contadas en las hojas de cartas del usuario (el reglamento dice 54 en total).
-    if (id === 'friegas' && s.key.startsWith('dish-')) Object.assign(slot, { count: 10, countMax: 60 });
+    // Friegas Tú: cacharros de la caja (1→15, 2→15, 3→10, 4→7, 5→4, 6→3; 54 en total, como el reglamento).
+    if (id === 'friegas' && s.key.startsWith('dish-')) Object.assign(slot, { count: FRIEGAS_DISH_COUNTS[Number(s.key.slice(5))], countMax: 60 });
     // UNO Show 'Em No Mercy: las instrucciones solo dicen «168 cartas»; quien juega indica cuántas hay de cada una.
     if (id === 'nomercy') Object.assign(slot, { count: 0, countMax: 40 });
     // La Cuenta: el reglamento no da los precios de las 48 tapas; quien juega indica cuántas hay de cada precio.
@@ -283,6 +283,13 @@ export function cleanKit(id: ArcadeGameId, raw: unknown): GameKit {
     if (s.count !== undefined && rc !== undefined) counts[s.key] = Math.round(clamp(rc, 0, s.countMax ?? 20, s.count));
     const rv = (c.values as Record<string, unknown> | undefined)?.[s.key];
     if (s.value !== undefined && rv !== undefined) values[s.key] = Math.round(clamp(rv, -20, 50, s.value) * 2) / 2;
+  }
+  // Friegas Tú: un kit con el reparto antiguo (10 de cada) o sin cacharros pasa al reparto de la caja.
+  if (id === 'friegas') {
+    const nums = [1, 2, 3, 4, 5, 6];
+    const old = nums.every((n) => counts[`dish-${n}`] === FRIEGAS_OLD_COUNTS[n]);
+    const none = nums.every((n) => !counts[`dish-${n}`]);
+    if (old || none) for (const n of nums) counts[`dish-${n}`] = FRIEGAS_DISH_COUNTS[n];
   }
   const dice = r.dice ?? {};
   const tokens = r.tokens ?? {};

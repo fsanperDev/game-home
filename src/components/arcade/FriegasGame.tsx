@@ -169,8 +169,8 @@ function DistributionEditor() {
     <div className="space-y-2">
       <p className="text-sm font-extrabold text-zinc-50">Cartas de cacharro de tu caja</p>
       <p className="text-xs text-zinc-400">
-        Los cacharros van del 1 al 6. En tus hojas de cartas hay 10 de cada número (60 en total); el reglamento dice 54. Si tu caja tiene otras,
-        cámbialas aquí: se guardan en Piezas y sirven para todas las partidas.
+        Los cacharros van del 1 al 6. Tu caja trae 15 del 1, 15 del 2, 10 del 3, 7 del 4, 4 del 5 y 3 del 6 (54, como dice el reglamento). Si
+        alguna vez cambian, apúntalo aquí: se guarda en Piezas y sirve para todas las partidas.
       </p>
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
         {[1, 2, 3, 4, 5, 6].map((n) => (

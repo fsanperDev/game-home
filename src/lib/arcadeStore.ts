@@ -630,7 +630,9 @@ export const ARCADE_UNIQUE_CARDS: Record<ArcadeCardGameId, ArcadeUniqueCardSlot[
   ],
   maltrago: [
     ...[...MALTRAGO_ACTIONS, MALTRAGO_BEZTIA].map((a) => ({ key: a.key, label: `${a.title} · ${a.text}`, group: a.kind === 'conjuro' ? 'Conjuros' : a.kind === 'beztia' ? 'La BeZtia' : 'Cartas de acción', defaultColor: '#efe3c4', badgeText: a.ghost ? '👻' : a.kind === 'conjuro' ? '🪄' : '📜' })),
-    { key: 'actionback', label: 'Reverso de las cartas de acción', group: 'Cartas de acción', defaultColor: '#4c1d95', badgeText: '📜' },
+    { key: 'actionback', label: 'Reverso de las cartas de acción y de los conjuros', group: 'Reversos', defaultColor: '#4c1d95', badgeText: '📜' },
+    { key: 'potionback', label: 'Reverso de las pociones', group: 'Reversos', defaultColor: '#78350f', badgeText: '🧴' },
+    { key: 'beztiaback', label: 'Reverso de la BeZtia', group: 'Reversos', defaultColor: '#3f3f46', badgeText: '📦' },
     ...MALTRAGO_GOBLINS.flatMap((g) => [
       { key: `gob-${g.id}`, label: `${g.name} (goblin vivo)`, group: 'Goblins', defaultColor: '#52525b', badgeText: '👺' },
       { key: `ghost-${g.id}`, label: `${g.name} (goblin fantasma)`, group: 'Goblins', defaultColor: '#4c1d95', badgeText: '👻' },

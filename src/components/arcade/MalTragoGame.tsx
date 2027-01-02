@@ -89,7 +89,7 @@ function GoblinCard({ id, ghost, scale = 1 }: { id: string; ghost: boolean; scal
 
 function PotionBack({ scale = 1, onClick, label }: { scale?: number; onClick?: () => void; label?: string }) {
   return (
-    <KitCard gameId={GAME} slot="back" scale={scale} as={onClick ? 'button' : 'div'} onClick={onClick} aria-label={label ?? 'Poción boca abajo'} className={cn('bg-gradient-to-b from-amber-900 to-zinc-900', onClick && 'cursor-pointer transition hover:-translate-y-1 hover:ring-2 hover:ring-amber-300')}>
+    <KitCard gameId={GAME} slot="potionback" scale={scale} as={onClick ? 'button' : 'div'} onClick={onClick} aria-label={label ?? 'Poción boca abajo'} className={cn('bg-gradient-to-b from-amber-900 to-zinc-900', onClick && 'cursor-pointer transition hover:-translate-y-1 hover:ring-2 hover:ring-amber-300')}>
       <div className="flex h-full items-center justify-center" style={{ fontSize: 18 * scale }}>
         🧴
       </div>
@@ -296,6 +296,14 @@ export function MalTragoGame({ customCover, onBackToLobby }: { customCover?: str
                 </KitCard>
                 <span>Mazo: {game.deck.length}</span>
               </div>
+              {game.beztia.mode === 'side' && !game.beztia.placed && (
+                <div className="flex flex-col items-center gap-1">
+                  <KitCard gameId={GAME} slot="beztiaback" scale={0.8} label="La BeZtia" className="bg-gradient-to-b from-zinc-600 to-zinc-900">
+                    <div className="flex h-full items-center justify-center text-xl">📦</div>
+                  </KitCard>
+                  <span>BeZtia</span>
+                </div>
+              )}
               <div className="flex flex-col items-center gap-1">{cur ? <ActionCard k={cur.card.key} scale={1.9} /> : <div className="flex h-[140px] w-[100px] items-center justify-center rounded-xl border border-dashed border-line">—</div>}</div>
             </div>
             <p className="text-[11px] text-zinc-400">
@@ -508,6 +516,11 @@ export function MalTragoGame({ customCover, onBackToLobby }: { customCover?: str
                   <PotionBack key={i} scale={0.55} />
                 ))}
               </div>
+              {game.beztia.holder === s.id && (
+                <div className="flex items-center gap-2 text-[11px] text-zinc-300">
+                  <ActionCard k="beztia" scale={0.7} /> Bebe una poción extra cada vez que le toque beber.
+                </div>
+              )}
               {gs.conjuros.length > 0 && (
                 <p className="text-[11px] text-amber-200">🪄 {gs.conjuros.map((c) => actionByKey(c.key).title).join(' · ')}</p>
               )}

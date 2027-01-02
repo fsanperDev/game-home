@@ -27,7 +27,8 @@ describe('Friegas Tú', () => {
     expect(Object.values(newGame(['a', 'b', 'c'], { rounds: 1, dist: D }, seeded()).hands).every((h) => h.length === 3)).toBe(true);
     expect(Object.values(newGame(['a', 'b'], { rounds: 1, dist: D }, seeded()).hands).every((h) => h.length === 5)).toBe(true);
     expect(() => newGame(['a', 'b'], { rounds: 1, dist: {} })).toThrow();
-    expect(newGame(['a', 'b'], { rounds: 1, dist: DISH_COUNTS_FROM_SHEETS }, seeded()).deck.length).toBe(60 + 10 - 10);
+    expect(Object.values(DISH_COUNTS_FROM_SHEETS).reduce((a, b) => a + b, 0)).toBe(54);
+    expect(newGame(['a', 'b'], { rounds: 1, dist: DISH_COUNTS_FROM_SHEETS }, seeded()).deck.length).toBe(54 + 10 - 10);
   });
   it('viene el casero: friegan los demás, uno se libra con Paso de fregar', () => {
     let g: FState = newGame(['a', 'b', 'c'], { rounds: 1, dist: D }, seeded());

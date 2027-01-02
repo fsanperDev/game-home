@@ -64,8 +64,10 @@ export const DISH_COLOR: Record<number, string> = { 1: '#d9c3cb', 2: '#73b9d3', 
 
 /** Cacharros que dice el reglamento («54 Dishes Cards»). */
 export const DISH_TOTAL = 54;
-/** Cartas de cacharro contadas en tus hojas de cartas: 10 de cada número del 1 al 6 (60 en total). */
-export const DISH_COUNTS_FROM_SHEETS: Record<number, number> = { 1: 10, 2: 10, 3: 10, 4: 10, 5: 10, 6: 10 };
+/** Cartas de cacharro de la caja, contadas por el usuario: 15+15+10+7+4+3 = 54, como dice el reglamento. */
+export const DISH_COUNTS_FROM_SHEETS: Record<number, number> = { 1: 15, 2: 15, 3: 10, 4: 7, 5: 4, 6: 3 };
+/** Lo que se ponía antes (10 de cada, de las hojas de impresión): se cambia solo por el reparto de la caja. */
+export const OLD_SHEET_COUNTS: Record<number, number> = { 1: 10, 2: 10, 3: 10, 4: 10, 5: 10, 6: 10 };
 export const MAX_SIDE = 4;
 export const MAX_SUM = 7;
 /** Los cacharros van del 1 al 6. */
@@ -118,7 +120,7 @@ function shuffle<T>(a: T[], rnd = Math.random): T[] {
   return b;
 }
 
-/** Comprueba el reparto de valores: números del 1 al 6 y al menos una carta (el reglamento dice 54; tus hojas suman 60). */
+/** Comprueba el reparto de valores: números del 1 al 6 y al menos una carta (la caja trae 54). */
 export function validDistribution(dist: Record<number, number>): boolean {
   const total = Object.values(dist).reduce((a, b) => a + (b || 0), 0);
   return total > 0 && Object.entries(dist).every(([v, n]) => Number(v) >= 1 && Number(v) <= MAX_VALUE && n >= 0);
