@@ -116,6 +116,9 @@ export function sieteDefaultValue(key: string): number {
   return rank >= 10 ? 0.5 : rank;
 }
 
+/** Juegos cuyos reversos son cartas propias (uno por tipo de carta): no llevan el reverso general. */
+export const OWN_BACKS = new Set<ArcadeGameId>(['maltrago']);
+
 /** Cartas de cada juego (sin el reverso, que es aparte). */
 export function cardSlots(id: ArcadeGameId): PieceSlot[] {
   if (!isCardGame(id)) return [];

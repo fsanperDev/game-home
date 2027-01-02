@@ -637,6 +637,7 @@ export const ARCADE_UNIQUE_CARDS: Record<ArcadeCardGameId, ArcadeUniqueCardSlot[
       { key: `gob-${g.id}`, label: `${g.name} (goblin vivo)`, group: 'Goblins', defaultColor: '#52525b', badgeText: '👺' },
       { key: `ghost-${g.id}`, label: `${g.name} (goblin fantasma)`, group: 'Goblins', defaultColor: '#4c1d95', badgeText: '👻' },
     ]),
+    { key: 'antidote', label: 'Ficha de antídoto', group: 'Fichas', defaultColor: '#22d3ee', badgeText: '💧' },
     { key: 'safe', label: 'Poción segura', group: 'Pociones', defaultColor: '#65a30d', badgeText: '🧪' },
     { key: 'mortal', label: 'Poción mortal', group: 'Pociones', defaultColor: '#a21caf', badgeText: '☠️' },
   ],

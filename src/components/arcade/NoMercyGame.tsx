@@ -1,4 +1,4 @@
-import { Bot, Eye, EyeOff, RotateCcw, RotateCw } from 'lucide-react';
+import { Bot } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { clearArcadeSession, loadArcadeSession, saveArcadeSession } from '../../lib/arcadeStore';
 import { clearCpuTimeout, cpuTimeout } from '../../lib/cpuSpeed';
@@ -46,6 +46,8 @@ import {
   recordArcadeResultInStats,
   type ArcadeSeat,
 } from './ArcadeSetupAndFinish';
+import { LandscapeGate, lockLandscape } from './LandscapeGate';
+import { NoMercyTable } from './NoMercyTable';
 import { ColorPicker, UNO_HEX, UnoCardView } from './UnoCards';
 
 const GAME = 'nomercy' as const;
@@ -250,6 +252,7 @@ export function NoMercyGame({ customCover, onBackToLobby }: { customCover?: stri
           disabled={!ok}
           onClick={() => {
             const ids = seats.map((s) => s.id);
+            void lockLandscape();
             setGame(newGame(ids, { comp, scoring, dealer: Math.floor(Math.random() * ids.length) }, Math.random, names));
             setRevealedFor(null);
             setPhase('playing');
@@ -277,7 +280,8 @@ export function NoMercyGame({ customCover, onBackToLobby }: { customCover?: stri
   };
 
   return (
-    <div className="space-y-4">
+    <LandscapeGate active={phase === 'playing'}>
+    <div className="space-y-3">
       <ArcadeTopBar
         gameId={GAME}
         eyebrow={`UNO Show 'Em No Mercy · mano ${game.hand}${game.scoring ? ' · a 1000 puntos' : ''}`}
@@ -304,142 +308,105 @@ export function NoMercyGame({ customCover, onBackToLobby }: { customCover?: stri
       )}
 
       {phase === 'playing' && game.phase === 'play' && (
-        <div className={cn('card sticky top-2 z-20 space-y-3 p-4', actor && 'ring-2 ring-amber-400')} aria-live="polite">
-          <div className="flex flex-wrap items-center gap-4">
-            <Card c={topCard} scale={1.4} />
-            <div className="space-y-1 text-sm text-zinc-200">
-              <p>
-                Color: <b style={{ color: UNO_HEX[game.color] }}>{COLOR_LABEL[game.color]}</b> · sentido {game.dir === 1 ? <RotateCw className="inline size-4" /> : <RotateCcw className="inline size-4" />}
-              </p>
-              {game.pending > 0 && (
-                <p className="text-base font-black text-rose-300">
-                  ⚠️ Sanción acumulada: +{game.pending} (para apilar hace falta +{game.pendingMin} o más)
-                </p>
-              )}
+        <NoMercyTable
+          game={game}
+          turn={turn}
+          seats={seats}
+          viewer={viewer && !out(viewer) ? viewer : null}
+          handVisible={handVisible}
+          myTurn={myTurn}
+          manyHumans={humans.length > 1}
+          status={
+            <>
               {game.lastDraw && (
-                <p className="text-sm font-bold text-rose-200">
+                <span className="block font-bold text-rose-200">
                   {names[game.lastDraw.pid]} ha tomado {game.lastDraw.count} {game.lastDraw.count === 1 ? 'carta' : 'cartas'} ({game.lastDraw.reason}).
-                </p>
+                </span>
               )}
-              <p>
-                {game.choose ? (
-                  seatOf(game.choose.pid)?.isCpu ? (
-                    <span className="inline-flex items-center gap-1.5 text-cyan-200">
-                      <Bot className="size-4 animate-bounce" /> {names[game.choose.pid]} elige…
-                    </span>
-                  ) : game.choose.kind === 'swap' ? (
-                    `${names[game.choose.pid]}: elige con quién intercambias tu mano.`
-                  ) : game.choose.kind === 'roulette' ? (
-                    `${names[game.choose.pid]}: ¡ruleta de color! Elige un color y voltearás cartas hasta sacarlo.`
-                  ) : (
-                    `${names[game.choose.pid]}: elige el color.`
-                  )
-                ) : seatOf(turn)?.isCpu ? (
+              {game.pending > 0 && <span className="block font-black text-amber-200">Sanción acumulada +{game.pending}: para apilar hace falta +{game.pendingMin} o más.</span>}
+              {game.choose ? (
+                seatOf(game.choose.pid)?.isCpu ? (
                   <span className="inline-flex items-center gap-1.5 text-cyan-200">
-                    <Bot className="size-4 animate-bounce" /> {names[turn]} juega…
+                    <Bot className="size-4 animate-bounce" /> {names[game.choose.pid]} elige…
                   </span>
-                ) : game.pending > 0 ? (
-                  `${names[turn]}: apila una carta para tomar o llévate las ${game.pending}.`
+                ) : game.choose.kind === 'swap' ? (
+                  `${names[game.choose.pid]}: elige con quién intercambias tu mano.`
+                ) : game.choose.kind === 'roulette' ? (
+                  `${names[game.choose.pid]}: ¡ruleta de color! Elige un color y voltearás cartas hasta sacarlo.`
                 ) : (
-                  `${names[turn]}: juega una carta o roba hasta sacar una que puedas jugar.`
-                )}
-              </p>
-            </div>
-          </div>
-          {chooser && handVisible && game.choose!.kind === 'swap' && (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs text-zinc-300">Intercambiar mi mano con:</span>
-              {game.order
-                .filter((p) => p !== chooser)
-                .map((p) => (
-                  <Button key={p} size="sm" variant="secondary" onClick={() => act((g) => swapWith(g, chooser, p, Math.random, names))}>
-                    {seatOf(p).avatar} {names[p]} ({game.hands[p].length})
-                  </Button>
-                ))}
-            </div>
-          )}
-          {chooser && handVisible && game.choose!.kind !== 'swap' && <ColorPicker title={game.choose!.kind === 'roulette' ? 'Color de la ruleta:' : 'Elige el color:'} onPick={(c) => act((g) => chooseColor(g, chooser, c, Math.random, names))} />}
-        </div>
+                  `${names[game.choose.pid]}: elige el color.`
+                )
+              ) : seatOf(turn)?.isCpu ? (
+                <span className="inline-flex items-center gap-1.5 text-cyan-200">
+                  <Bot className="size-4 animate-bounce" /> {names[turn]} juega…
+                </span>
+              ) : game.pending > 0 ? (
+                `${names[turn]}: apila una carta para tomar o llévate las ${game.pending}.`
+              ) : (
+                `${names[turn]}: juega una carta o roba hasta sacar una que puedas jugar.`
+              )}
+            </>
+          }
+          chooserUi={
+            chooser && handVisible ? (
+              game.choose!.kind === 'swap' ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs text-zinc-200">Intercambiar mi mano con:</span>
+                  {game.order
+                    .filter((p) => p !== chooser && !out(p))
+                    .map((p) => (
+                      <Button key={p} size="sm" variant="secondary" onClick={() => act((g) => swapWith(g, chooser, p, Math.random, names))}>
+                        {seatOf(p).avatar} {names[p]} ({game.hands[p].length})
+                      </Button>
+                    ))}
+                </div>
+              ) : (
+                <ColorPicker title={game.choose!.kind === 'roulette' ? 'Color de la ruleta:' : 'Elige el color:'} onPick={(c) => act((g) => chooseColor(g, chooser, c, Math.random, names))} />
+              )
+            ) : null
+          }
+          renderCard={(c, p) => <Card c={c} {...p} />}
+          onPlay={(uid) => viewer && act((g) => play(g, viewer, uid, Math.random, names))}
+          onDraw={() => viewer && act((g) => drawUntilPlayable(g, viewer, Math.random, names))}
+          onTake={() => viewer && act((g) => takePenalty(g, viewer, Math.random, names))}
+          onUno={() => viewer && setGame((g) => (g ? sayUno(g, viewer) : g))}
+          onCatch={() => viewer && setGame((g) => (g ? catchUno(g, viewer, Math.random, names) : g))}
+          onReveal={(show) => setRevealedFor(show ? viewer : null)}
+        />
       )}
 
       {phase === 'playing' && <LastMoves log={game.log} />}
 
+      {game.phase !== 'play' && (
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-        {seats.map((s) => {
-          const nCards = game.hands[s.id].length;
-          return (
-            <div key={s.id} className={cn('card flex items-center gap-2 p-3', turn === s.id && game.phase === 'play' && 'ring-2 ring-amber-300/70', out(s.id) && 'opacity-50')}>
-              <SeatToken gameId={GAME} seatIndex={seatIdx(s.id)} avatar={s.avatar} color={s.color} size="sm" />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-bold text-zinc-100">{s.name}</p>
-                {out(s.id) ? (
-                  <p className="text-[11px] font-bold text-rose-300">Fuera por Piedad</p>
-                ) : (
-                  <>
-                    <p className="text-[11px] text-zinc-400">
-                      {nCards} {nCards === 1 ? 'carta' : 'cartas'}
-                      {game.scoring ? ` · ${game.scores[s.id]} pts` : ''}
-                      {nCards === 1 && game.saidUno[s.id] ? ' · ¡UNO!' : ''}
-                    </p>
-                    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10" title={`${nCards} de ${MERCY} cartas`}>
-                      <div className={cn('h-full', nCards >= 20 ? 'bg-rose-500' : nCards >= 14 ? 'bg-amber-400' : 'bg-emerald-500')} style={{ width: `${Math.min(100, (nCards / MERCY) * 100)}%` }} />
-                    </div>
-                  </>
-                )}
+          {seats.map((s) => {
+            const nCards = game.hands[s.id].length;
+            return (
+              <div key={s.id} className={cn('card flex items-center gap-2 p-3', turn === s.id && game.phase === 'play' && 'ring-2 ring-amber-300/70', out(s.id) && 'opacity-50')}>
+                <SeatToken gameId={GAME} seatIndex={seatIdx(s.id)} avatar={s.avatar} color={s.color} size="sm" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-bold text-zinc-100">{s.name}</p>
+                  {out(s.id) ? (
+                    <p className="text-[11px] font-bold text-rose-300">Fuera por Piedad</p>
+                  ) : (
+                    <>
+                      <p className="text-[11px] text-zinc-400">
+                        {nCards} {nCards === 1 ? 'carta' : 'cartas'}
+                        {game.scoring ? ` · ${game.scores[s.id]} pts` : ''}
+                        {nCards === 1 && game.saidUno[s.id] ? ' · ¡UNO!' : ''}
+                      </p>
+                      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10" title={`${nCards} de ${MERCY} cartas`}>
+                        <div className={cn('h-full', nCards >= 20 ? 'bg-rose-500' : nCards >= 14 ? 'bg-amber-400' : 'bg-emerald-500')} style={{ width: `${Math.min(100, (nCards / MERCY) * 100)}%` }} />
+                      </div>
+                    </>
+                  )}
+                </div>
               </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {phase === 'playing' && game.phase === 'play' && viewer && !out(viewer) && (
-        <div className="card space-y-3 p-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm font-extrabold text-zinc-100">
-              Tu mano · {names[viewer]} ({game.hands[viewer].length} de {MERCY})
-            </p>
-            {humans.length > 1 &&
-              (handVisible ? (
-                <Button size="sm" variant="ghost" onClick={() => setRevealedFor(null)}>
-                  <EyeOff className="size-4" /> Ocultar
-                </Button>
-              ) : (
-                <Button size="sm" onClick={() => setRevealedFor(viewer)}>
-                  <Eye className="size-4" /> Ver mi mano
-                </Button>
-              ))}
-          </div>
-          {!handVisible ? (
-            <p className="text-xs text-zinc-400">Pasa el dispositivo a {names[viewer]} y pulsa «Ver mi mano».</p>
-          ) : (
-            <>
-              <div className="flex flex-wrap gap-1.5">
-                {game.hands[viewer].map((c) => (
-                  <Card key={c.uid} c={c} onClick={myTurn ? () => act((g) => play(g, viewer, c.uid, Math.random, names)) : undefined} disabled={myTurn && !canPlay(game, c)} />
-                ))}
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {myTurn && game.pending > 0 && (
-                  <Button variant="secondary" onClick={() => act((g) => takePenalty(g, viewer, Math.random, names))}>
-                    Llevarme las {game.pending} cartas
-                  </Button>
-                )}
-                {myTurn && game.pending === 0 && (
-                  <Button variant={game.hands[viewer].some((c) => canPlay(game, c)) ? 'ghost' : 'primary'} onClick={() => act((g) => drawUntilPlayable(g, viewer, Math.random, names))}>
-                    Robar hasta poder jugar
-                  </Button>
-                )}
-                {(game.hands[viewer].length === 2 || game.unoPending === viewer) && !game.saidUno[viewer] && <Button onClick={() => setGame((g) => (g ? sayUno(g, viewer) : g))}>¡UNO!</Button>}
-              </div>
-              {game.unoPending && game.unoPending !== viewer && (
-                <Button size="sm" variant="secondary" onClick={() => setGame((g) => (g ? catchUno(g, viewer, Math.random, names) : g))}>
-                  ¡Pillado! {names[game.unoPending]} no ha dicho UNO
-                </Button>
-              )}
-            </>
-          )}
+            );
+          })}
         </div>
       )}
     </div>
+    </LandscapeGate>
   );
 }

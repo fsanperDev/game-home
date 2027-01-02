@@ -23,6 +23,7 @@ import {
   type MTState,
   type Purpose,
 } from '../../games/maltrago/engine';
+import { useKit } from '../../lib/kit/store';
 import { KitCard, SeatToken } from '../kit/Pieces';
 import { Button } from '../ui/Button';
 import {
@@ -94,6 +95,31 @@ function PotionBack({ scale = 1, onClick, label }: { scale?: number; onClick?: (
         🧴
       </div>
     </KitCard>
+  );
+}
+
+/** Ficha de antídoto: la foto del kit si está; si no, un frasquito azul. */
+function AntidoteToken({ size = 22 }: { size?: number }) {
+  const kit = useKit(GAME);
+  const img = kit.cards.faces.antidote?.image;
+  return img ? (
+    <img src={img} alt="Antídoto" title="Antídoto" draggable={false} className="pointer-events-none object-contain drop-shadow select-none" style={{ width: size, height: size * 1.3 }} />
+  ) : (
+    <span title="Antídoto" className="inline-flex items-center justify-center rounded-md border border-cyan-200/60 bg-cyan-400/80 leading-none shadow" style={{ width: size, height: size * 1.3, fontSize: size * 0.6 }}>
+      💧
+    </span>
+  );
+}
+
+function AntidoteRow({ n, size = 18, max = 10 }: { n: number; size?: number; max?: number }) {
+  if (n <= 0) return <span className="text-[10px] text-zinc-500">Sin antídotos</span>;
+  return (
+    <span className="inline-flex items-end gap-0.5" aria-label={`${n} ${n === 1 ? 'antídoto' : 'antídotos'}`}>
+      {Array.from({ length: Math.min(n, max) }, (_, i) => (
+        <AntidoteToken key={i} size={size} />
+      ))}
+      {n > max && <span className="ml-0.5 text-[10px] text-zinc-300">+{n - max}</span>}
+    </span>
   );
 }
 
@@ -307,8 +333,11 @@ export function MalTragoGame({ customCover, onBackToLobby }: { customCover?: str
               <div className="flex flex-col items-center gap-1">{cur ? <ActionCard k={cur.card.key} scale={1.9} /> : <div className="flex h-[140px] w-[100px] items-center justify-center rounded-xl border border-dashed border-line">—</div>}</div>
             </div>
             <p className="text-[11px] text-zinc-400">
-              En el centro: {game.safe} seguras · {game.mortal} mortales · {game.antidotes} antídotos
+              En el centro: {game.safe} seguras · {game.mortal} mortales
             </p>
+            <div className="flex items-center gap-2 text-[11px] text-zinc-400">
+              Antídotos en el centro: <AntidoteRow n={game.antidotes} size={16} />
+            </div>
             {game.last && (
               <div className="flex items-center gap-2 rounded-xl bg-black/30 p-2 text-xs text-zinc-200">
                 <PotionFace p={game.last.potion} scale={0.8} />
@@ -375,6 +404,7 @@ export function MalTragoGame({ customCover, onBackToLobby }: { customCover?: str
                 <p className="text-sm text-fuchsia-100">
                   ☠️ <b>{names[pr.pid]}</b> ha bebido una poción mortal. Tiene {game.g[pr.pid].antidotes} {game.g[pr.pid].antidotes === 1 ? 'antídoto' : 'antídotos'}. Usarlo no es obligatorio.
                 </p>
+                <AntidoteRow n={game.g[pr.pid].antidotes} size={26} />
                 {human && (
                   <div className="flex gap-2">
                     <Button onClick={() => apply((g) => useAntidote(g, true, names))}>
@@ -506,10 +536,11 @@ export function MalTragoGame({ customCover, onBackToLobby }: { customCover?: str
                     {s.name} {game.winner === s.id && '🏆'}
                   </p>
                   <p className="text-[11px] text-zinc-400">
-                    {gs.alive ? `Vivo · ${gs.potions.length} pociones` : 'Fantasma'} · {gs.antidotes} 💧{game.beztia.holder === s.id ? ' · 🐈‍⬛ BeZtia' : ''}
+                    {gs.alive ? `Vivo · ${gs.potions.length} pociones` : 'Fantasma'}{game.beztia.holder === s.id ? ' · 🐈‍⬛ BeZtia' : ''}
                   </p>
                 </div>
               </div>
+              <AntidoteRow n={gs.antidotes} />
               <div className="flex flex-wrap items-end gap-1.5">
                 <GoblinCard id={gs.goblin} ghost={!gs.alive} scale={0.8} />
                 {gs.potions.map((_, i) => (

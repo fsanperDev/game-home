@@ -12,6 +12,7 @@ import {
   FIXED_DECKS,
   defaultKit,
   diceSlots,
+  OWN_BACKS,
   isCardGame,
   isDiceGame,
   tokenSlots,
@@ -547,6 +548,7 @@ function CardsTab({
         <Layers className="mr-1 inline size-3.5" /> Mazo: <b className="font-mono">{deckSize(gameId, kit)}</b> cartas. {FIXED_DECKS[gameId] ? 'Composición del reglamento: aquí solo cambias el aspecto de cada carta.' : problem ?? 'Cambia cuántas copias hay de cada carta en la pieza seleccionada.'}
       </p>
 
+      {!OWN_BACKS.has(gameId) && (
       <Group title="Reverso">
         <button type="button" {...slotProps('back')} className={slotClass('back')} aria-label="Reverso de las cartas">
           <KitCard gameId={gameId} kitOverride={kit} slot="back" scale={thumbScale} label="Reverso">
@@ -555,6 +557,7 @@ function CardsTab({
           <span className="text-[10px] text-zinc-400">Reverso</span>
         </button>
       </Group>
+      )}
 
       {groups.map(([group, list]) => (
         <Group key={group} title={group} fillable={kit.library.length > 0 && !readOnly} onFill={() => onFillGroup(list.map((s) => `card:${s.key}`))}>
