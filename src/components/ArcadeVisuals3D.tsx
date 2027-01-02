@@ -616,7 +616,8 @@ export function Die3DPip({
 export function SalonGameCover({ gameId, src, color }: { gameId: ArcadeGameId; src?: string | null; color: string }) {
   const [state, setState] = useState<'loading' | 'ok' | 'error'>('loading');
   useEffect(() => setState('loading'), [src]);
-  const showArt = !src || state === 'error';
+  // Mientras la portada carga (o si no se puede cargar) se ve el dibujo del juego: el hueco nunca queda vacío.
+  const showArt = !src || state !== 'ok';
   return (
     <div className="flex h-44 w-full items-center justify-center px-3 pt-3.5 pb-1">
       {showArt && (

@@ -41,6 +41,30 @@ export function buildResilientImageAttempts(src: string): ImageAttempt[] {
   return attempts;
 }
 
+/** Qué intento funcionó con cada imagen: al volver a la pantalla se empieza por él y no por los que fallan. */
+const WORKED_KEY = 'gamehome.img.worked.v1';
+const worked: Map<string, string> = (() => {
+  try {
+    return new Map<string, string>(Object.entries(JSON.parse(localStorage.getItem(WORKED_KEY) || '{}')));
+  } catch {
+    return new Map<string, string>();
+  }
+})();
+function rememberWorked(src: string, label: string) {
+  if (src.startsWith('data:') || worked.get(src) === label) return;
+  worked.set(src, label);
+  try {
+    localStorage.setItem(WORKED_KEY, JSON.stringify(Object.fromEntries([...worked].slice(-200))));
+  } catch {
+    /* ignore */
+  }
+}
+function startIndex(attempts: ImageAttempt[], src: string) {
+  const label = worked.get(src);
+  const i = label ? attempts.findIndex((a) => a.label === label) : -1;
+  return i > 0 ? i : 0;
+}
+
 export function ResilientGameImg({
   src,
   alt = '',
@@ -58,7 +82,12 @@ export function ResilientGameImg({
   onLoadSuccess?: () => void;
   onAllFailed?: () => void;
 }) {
-  const attempts = useMemo(() => buildResilientImageAttempts(src), [src]);
+  const attempts = useMemo(() => {
+    const all = buildResilientImageAttempts(src);
+    // El intento que funcionó la última vez va primero; los demás quedan detrás por si deja de funcionar.
+    const first = startIndex(all, src);
+    return first ? [all[first], ...all.filter((_, i) => i !== first)] : all;
+  }, [src]);
   const [idx, setIdx] = useState(0);
 
   useEffect(() => {
@@ -78,6 +107,7 @@ export function ResilientGameImg({
       style={style}
       className={className}
       onLoad={() => {
+        rememberWorked(src, active.label);
         if (idx > 1) {
           logDiag('info', 'img-render', 'proxy-recovered', `Imagen recuperada vía ${active.label}`, {
             originalUrl: src.slice(0, 220),

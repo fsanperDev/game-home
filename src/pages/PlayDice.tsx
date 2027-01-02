@@ -32,7 +32,6 @@ import {
   ARCADE_STORE_EVENT,
   clearArcadeSession,
   selectArcadeSlot,
-  hydrateArcadeCoversFromDb,
   listAllActiveArcadeSessions,
   loadArcadeCustomCovers,
   loadArcadeDurations,
@@ -113,7 +112,8 @@ export default function PlayDicePage() {
   const visibleGames = ARCADE_GAMES.filter((g) => (category === 'all' || categoryOf(g.id) === category) && matchesQuery(g, query));
 
   useEffect(() => {
-    void hydrateArcadeCoversFromDb();
+    // Las portadas se cargan de la base de datos al abrir la app y tras sincronizar (main.tsx); aquí solo se
+    // vuelven a leer de memoria, para no pisar una portada recién cambiada dentro de un juego.
     const refresh = () => {
       setCustomCovers(loadArcadeCustomCovers());
       setDurations(loadArcadeDurations());

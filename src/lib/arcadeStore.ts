@@ -748,6 +748,20 @@ export const ARCADE_STORE_EVENT = 'gamehome:arcade-store';
  * no deje una versión vieja ni se pierdan imágenes al recargar.
  */
 const stored = new Map<string, string>();
+/** Cambios locales de cada clave (para no pisarlos con una copia vieja de la base de datos). */
+const localVersion = new Map<string, number>();
+/** Escrituras en la base de datos que aún no han terminado, por clave. */
+const pendingDb = new Map<string, number>();
+async function saveToDb(key: string, json: string) {
+  pendingDb.set(key, (pendingDb.get(key) ?? 0) + 1);
+  try {
+    await api.settings.set(key, json);
+  } finally {
+    const n = (pendingDb.get(key) ?? 1) - 1;
+    if (n <= 0) pendingDb.delete(key);
+    else pendingDb.set(key, n);
+  }
+}
 function readStored(key: string): string | null {
   if (stored.has(key)) return stored.get(key)!;
   try {
@@ -756,7 +770,8 @@ function readStored(key: string): string | null {
     return null;
   }
 }
-function writeStored(key: string, json: string) {
+function writeStored(key: string, json: string, fromDb = false) {
+  if (!fromDb) localVersion.set(key, (localVersion.get(key) ?? 0) + 1);
   stored.set(key, json);
   try {
     localStorage.setItem(key, json);
@@ -799,7 +814,7 @@ export async function saveArcadeCustomCover(gameId: ArcadeGameId, imageUrlOrData
     // ignore
   }
   try {
-    await api.settings.set(COVERS_STORAGE_KEY, json);
+    await saveToDb(COVERS_STORAGE_KEY, json);
   } catch {
     // ignore
   }
@@ -844,7 +859,7 @@ export async function saveArcadeGameConfig(gameId: ArcadeGameId, patch: Partial<
     // ignore
   }
   try {
-    await api.settings.set(CONFIGS_STORAGE_KEY, json);
+    await saveToDb(CONFIGS_STORAGE_KEY, json);
   } catch {
     // ignore
   }
@@ -863,7 +878,7 @@ export async function resetArcadeGameConfig(gameId: ArcadeGameId): Promise<Arcad
     // ignore
   }
   try {
-    await api.settings.set(CONFIGS_STORAGE_KEY, json);
+    await saveToDb(CONFIGS_STORAGE_KEY, json);
   } catch {
     // ignore
   }
@@ -907,7 +922,7 @@ export async function saveGameCardImage(
     // ignore
   }
   try {
-    await api.settings.set(CARD_IMAGES_STORAGE_KEY, json);
+    await saveToDb(CARD_IMAGES_STORAGE_KEY, json);
   } catch {
     // ignore
   }
@@ -918,8 +933,12 @@ export async function saveGameCardImage(
 export async function hydrateArcadeCoversFromDb(): Promise<void> {
   try {
     for (const key of [COVERS_STORAGE_KEY, CONFIGS_STORAGE_KEY, CARD_IMAGES_STORAGE_KEY]) {
+      const before = localVersion.get(key) ?? 0;
       const dbVal = await api.settings.get(key);
-      if (dbVal) writeStored(key, dbVal);
+      // Si mientras tanto se ha cambiado algo aquí (o aún se está guardando), la copia buena es la de memoria:
+      // así una portada recién puesta no se pierde al volver al Salón.
+      if (!dbVal || pendingDb.has(key) || (localVersion.get(key) ?? 0) !== before) continue;
+      writeStored(key, dbVal, true);
     }
     emitArcadeStoreChanged();
   } catch {
