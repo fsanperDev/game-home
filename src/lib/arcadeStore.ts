@@ -626,6 +626,8 @@ export const ARCADE_UNIQUE_CARDS: Record<ArcadeCardGameId, ArcadeUniqueCardSlot[
       LACUENTA_PRICES.map((p) => ({ key: `${t}-${p}`, label: `Tapa de ${name} ${p} €`, group: `Tapas de ${name}`, defaultColor: color, badgeText: `${p}€` })),
     ),
     { key: 'wine', label: 'Vino', group: 'Vino y especiales', defaultColor: '#0f766e', badgeText: '🍷' },
+    { key: 'inc-1', label: 'Ficha de aumento de mano · cara +1', group: 'Fichas de aumento de mano', defaultColor: '#f59e0b', badgeText: '+1' },
+    { key: 'inc-2', label: 'Ficha de aumento de mano · cara +2 (el reverso)', group: 'Fichas de aumento de mano', defaultColor: '#b45309', badgeText: '+2' },
     { key: 'burnt', label: 'Plato quemado', group: 'Vino y especiales', defaultColor: '#27272a', badgeText: '🔥' },
     { key: 'reverse', label: 'Cambio de sentido', group: 'Vino y especiales', defaultColor: '#0891b2', badgeText: '⇄' },
     { key: 'premium', label: 'Premium', group: 'Vino y especiales', defaultColor: '#ca8a04', badgeText: '×2' },

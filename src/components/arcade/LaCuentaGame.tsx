@@ -24,6 +24,7 @@ import {
   finishRefresh,
   halfTargets,
   handLimit,
+  increaseTokens,
   newGame,
   pass,
   play,
@@ -102,6 +103,23 @@ function Card({ c, scale = 1, onClick, disabled, selected }: { c: CCard; scale?:
 }
 
 /** Precios de las 48 tapas de tu caja (el reglamento no los da): se guardan en Piezas. */
+/** Ficha de aumento de mano: dos caras, +1 y +2 (la foto de cada cara se sube en Piezas). */
+function IncreaseToken({ value, size = 30 }: { value: 1 | 2; size?: number }) {
+  const kit = useKit(GAME);
+  const img = kit.cards.faces[`inc-${value}`]?.image;
+  return img ? (
+    <img src={img} alt={`Ficha +${value}`} title={`Ficha de aumento de mano: +${value}`} draggable={false} className="rounded-full object-cover shadow ring-1 ring-white/30 select-none" style={{ width: size, height: size }} />
+  ) : (
+    <span
+      title={`Ficha de aumento de mano: +${value}`}
+      className="flex items-center justify-center rounded-full font-mono font-black text-white shadow ring-2 ring-white/40"
+      style={{ width: size, height: size, fontSize: size * 0.42, background: value === 2 ? '#b45309' : '#f59e0b' }}
+    >
+      +{value}
+    </span>
+  );
+}
+
 function TapaEditor() {
   const kit = useKit(GAME);
   const comp = lacuentaTapas(kit);
@@ -474,6 +492,13 @@ export function LaCuentaGame({ customCover, onBackToLobby }: { customCover?: str
                 💶 {euros(game.savings[s.id])} · {game.hands[s.id].length} cartas (máx. {handLimit(game, s.id)})
               </p>
             </div>
+            {increaseTokens(game.increases[s.id] ?? 0).length > 0 && (
+              <div className="ml-auto flex gap-1" aria-label="Fichas de aumento de mano">
+                {increaseTokens(game.increases[s.id] ?? 0).map((v, i) => (
+                  <IncreaseToken key={i} value={v} />
+                ))}
+              </div>
+            )}
           </div>
         ))}
       </div>

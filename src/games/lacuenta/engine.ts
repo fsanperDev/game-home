@@ -139,6 +139,15 @@ const noBlocks = (): Record<TapaType, boolean> => ({ veg: false, meat: false, fi
 export const currentPlayer = (s: CState) => s.order[s.turn];
 const idxOf = (s: CState, pid: string) => s.order.indexOf(pid);
 const nameOf = (names: Record<string, string>, p: string) => names[p] ?? p;
+/** Fichas de aumento de mano (20 en la caja): una cara +1 y la otra +2. */
+export const INCREASE_TOKENS = 20;
+/**
+ * Fichas de un jugador según sus aumentos: cada aumento es coger una ficha nueva (cara +1) o dar la vuelta a una
+ * que ya tenga (pasa a +2). Así 1 → [+1], 2 → [+2], 3 → [+2, +1]…
+ */
+export const increaseTokens = (n: number): (1 | 2)[] => [...Array<2>(Math.floor(n / 2)).fill(2), ...(n % 2 ? [1 as const] : [])];
+/** Fichas que quedan junto a la mesa. */
+export const tokensLeft = (s: CState) => INCREASE_TOKENS - s.order.reduce((a, p) => a + increaseTokens(s.increases[p] ?? 0).length, 0);
 export const handLimit = (s: CState, pid: string) => Math.min(MAX_HAND, BASE_HAND + (s.increases[pid] ?? 0));
 
 function drawTo(s: CState, pid: string, rnd: () => number): CState {
@@ -417,13 +426,23 @@ export function finishRefresh(s: CState, discardUids: string[], rnd = Math.rando
   const { pid, mayIncrease } = s.refresh;
   const toDrop = mayIncrease ? s.hands[pid].filter((c) => discardUids.includes(c.uid)) : s.hands[pid];
   const increases = { ...s.increases };
-  if (mayIncrease && handLimit(s, pid) < MAX_HAND) increases[pid] = (increases[pid] ?? 0) + 1;
+  // Coger una ficha nueva necesita que quede alguna; dar la vuelta a una de +1, no.
+  const n = increases[pid] ?? 0;
+  const canFlip = n % 2 === 1;
+  if (mayIncrease && handLimit(s, pid) < MAX_HAND && (canFlip || tokensLeft(s) > 0)) increases[pid] = n + 1;
   let st: CState = {
     ...s,
     increases,
     hands: { ...s.hands, [pid]: s.hands[pid].filter((c) => !toDrop.some((d) => d.uid === c.uid)) },
     discard: [...s.discard, ...toDrop],
-    log: [...s.log, mayIncrease ? `${nameOf(names, pid)} descarta ${toDrop.length} y aumenta su mano.` : `${nameOf(names, pid)} descarta toda su mano (se jugaron pocas cartas).`],
+    log: [
+      ...s.log,
+      !mayIncrease
+        ? `${nameOf(names, pid)} descarta toda su mano (se jugaron pocas cartas).`
+        : increases[pid] === n
+          ? `${nameOf(names, pid)} descarta ${toDrop.length} (su mano ya es de ${MAX_HAND} cartas).`
+          : `${nameOf(names, pid)} descarta ${toDrop.length} y aumenta su mano: ${canFlip ? 'da la vuelta a su ficha de +1 (ahora +2)' : 'coge una ficha de +1'}.`,
+    ],
   };
   // Todos roban hasta su límite, empezando por quien pagó.
   const start = idxOf(st, pid);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { askBill, billDecider, billPass, billPlay, billTotal, buildDeck, canAskBill, canPlayCard, cpuBill, cpuMove, cpuRefreshDiscards, currentPlayer, finishRefresh, newGame, pass, play, type CCard, type CState, type TapaComposition } from './engine';
+import { askBill, billDecider, billPass, billPlay, billTotal, buildDeck, canAskBill, canPlayCard, cpuBill, cpuMove, cpuRefreshDiscards, currentPlayer, finishRefresh, increaseTokens, newGame, tokensLeft, pass, play, type CCard, type CState, type TapaComposition } from './engine';
 
 const seeded = (seed = 7) => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 // Reparto de prueba (el reglamento no lo da): 16 de cada tipo.
@@ -50,6 +50,19 @@ describe('La Cuenta', () => {
     expect(g.increases.c).toBe(1);
     expect(g.hands.c).toHaveLength(6);
     expect(currentPlayer(g)).toBe('c');
+  });
+  it('fichas de aumento de mano: una nueva de +1 y luego se le da la vuelta a +2; nunca más de 10 cartas', () => {
+    expect(increaseTokens(0)).toEqual([]);
+    expect(increaseTokens(1)).toEqual([1]);
+    expect(increaseTokens(2)).toEqual([2]);
+    expect(increaseTokens(3)).toEqual([2, 1]);
+    expect(increaseTokens(5)).toEqual([2, 2, 1]);
+    const g = newGame(['a', 'b', 'c'], { tapas: T }, seeded());
+    expect(tokensLeft(g)).toBe(20);
+    const r = (n: number): CState => ({ ...g, phase: 'refresh', refresh: { pid: 'a', mayIncrease: true }, increases: { ...g.increases, a: n } });
+    expect(finishRefresh(r(1), []).log.join(' ')).toContain('da la vuelta');
+    expect(finishRefresh(r(2), []).log.join(' ')).toContain('coge una ficha');
+    expect(finishRefresh(r(5), []).increases.a).toBe(5);
   });
   it('tarta: puede pasar y no pagar', () => {
     let g = fresh(newGame(['a', 'b', 'c'], { tapas: T }, seeded()), { a: [sp('cake', 'K'), tapa('veg', 10)] });
