@@ -60,10 +60,28 @@ const timers = new Map<number, number>();
 let nextId = 1;
 const emitSteps = () => window.dispatchEvent(new Event(STEP_EVENT));
 
+/**
+ * Encadenar: en modo Manual, un «Seguir» deja que las CPU sigan jugando solas (con su pausa, para ver cada
+ * jugada) hasta que le toque a una persona. La cadena se corta en cuanto nadie pide otro paso encadenado
+ * justo después del anterior (es decir, cuando la partida espera a alguien).
+ */
+let chainUntil = 0;
+const CHAIN_GAP = 500;
+
 /** Como `setTimeout(fn, cpuDelay(ms))`, pero en modo Manual espera a que se pulse «Seguir». */
-export function cpuTimeout(fn: () => void, ms: number): number {
+export function cpuTimeout(fn: () => void, ms: number, opts: { chain?: boolean } = {}): number {
   const id = nextId++;
-  if (getCpuSpeed() === 'manual') {
+  if (getCpuSpeed() === 'manual' && opts.chain && Date.now() < chainUntil) {
+    chainUntil = Number.POSITIVE_INFINITY;
+    timers.set(
+      id,
+      window.setTimeout(() => {
+        timers.delete(id);
+        chainUntil = Date.now() + CHAIN_GAP;
+        fn();
+      }, ms),
+    );
+  } else if (getCpuSpeed() === 'manual') {
     steps.push({ id, fn });
     emitSteps();
   } else {
@@ -84,6 +102,7 @@ export function clearCpuTimeout(id: number | undefined) {
   if (t !== undefined) {
     window.clearTimeout(t);
     timers.delete(id);
+    if (chainUntil === Number.POSITIVE_INFINITY) chainUntil = Date.now() + CHAIN_GAP;
   }
   const i = steps.findIndex((s) => s.id === id);
   if (i >= 0) {
@@ -96,6 +115,7 @@ export function clearCpuTimeout(id: number | undefined) {
 export function runNextCpuStep() {
   const s = steps.shift();
   emitSteps();
+  chainUntil = Date.now() + CHAIN_GAP;
   s?.fn();
 }
 

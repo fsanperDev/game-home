@@ -206,6 +206,20 @@ export function ArcadeMatchSetupCard({
   const humansPlanned = selectedHumanIds.filter((id) => (savedPlayers ?? []).some((p) => p.id === id)).length + guests.length;
   const seatsPlanned = Math.min(maxPlayers, humansPlanned + cpuCount);
   const tooFew = humansPlanned > 0 && seatsPlanned < minPlayers;
+  // Si con los jugadores elegidos no se llega al mínimo del juego, se ponen solos los rivales CPU que faltan
+  // (solo se suben: si luego se eligen más jugadores, la cantidad de CPU la cambias tú).
+  const [autoCpu, setAutoCpu] = useState<number | null>(null);
+  useEffect(() => {
+    if (noCpu || humansPlanned === 0) return;
+    const missing = minPlayers - humansPlanned;
+    const cap = Math.min(4, Math.max(0, maxPlayers - humansPlanned));
+    const want = Math.min(cap, missing);
+    if (want > 0 && cpuCountState < want) {
+      setCpuCount(want);
+      setAutoCpu(want);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [humansPlanned, minPlayers, maxPlayers, noCpu]);
   function handleLaunch() {
     const built: ArcadeSeat[] = [];
     for (const pid of selectedHumanIds) {
@@ -435,7 +449,10 @@ export function ArcadeMatchSetupCard({
                 <button
                   key={n}
                   type="button"
-                  onClick={() => setCpuCount(n)}
+                  onClick={() => {
+                    setCpuCount(n);
+                    setAutoCpu(null);
+                  }}
                   className={cn(
                     'flex h-10 items-center justify-center rounded-xl border font-mono text-sm font-extrabold transition-all',
                     cpuCount === n
@@ -447,6 +464,11 @@ export function ArcadeMatchSetupCard({
                 </button>
               ))}
             </div>
+            {autoCpu !== null && cpuCount === autoCpu && (
+              <p className="mt-1.5 text-[11px] text-cyan-200">
+                {meta.title} necesita al menos {minPlayers} jugadores: se {autoCpu === 1 ? 'ha puesto 1 rival CPU' : `han puesto ${autoCpu} rivales CPU`} para completar la mesa.
+              </p>
+            )}
           </div>
           )}
 

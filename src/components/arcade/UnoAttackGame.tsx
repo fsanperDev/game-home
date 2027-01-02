@@ -99,13 +99,13 @@ export function UnoAttackGame({ customCover, onBackToLobby }: { customCover?: st
       const t = cpuTimeout(() => {
         playSoftDiceOrCardSound(soundOn, 'card');
         setGame((g) => (g?.press ? pressAll(g, pr.pid, Math.random, names) : g));
-      }, 900);
+      }, 900, { chain: true });
       return () => clearCpuTimeout(t);
     }
     const ch = game.choose;
     if (ch) {
       if (!seatOf(ch.pid)?.isCpu) return;
-      const t = cpuTimeout(() => setGame((g) => (g ? chooseColor(g, ch.pid, cpuColor(g, ch.pid), cpuAttackTarget(g, ch.pid), Math.random, names) : g)), 600);
+      const t = cpuTimeout(() => setGame((g) => (g ? chooseColor(g, ch.pid, cpuColor(g, ch.pid), cpuAttackTarget(g, ch.pid), Math.random, names) : g)), 600, { chain: true });
       return () => clearCpuTimeout(t);
     }
     const p = currentPlayer(game);
@@ -118,9 +118,13 @@ export function UnoAttackGame({ customCover, onBackToLobby }: { customCover?: st
         if (st.hands[p].length === 2) st = sayUno(st, p);
         const m = cpuTurn(st, p);
         playSoftDiceOrCardSound(soundOn, 'card');
-        return m.t === 'play' ? play(st, p, m.uid, Math.random, names) : slap(st, p, Math.random, names);
+        st = m.t === 'play' ? play(st, p, m.uid, Math.random, names) : slap(st, p, Math.random, names);
+        // Lo que la CPU decide justo después (color, a quién ataca, sus pulsaciones) va en el mismo paso.
+        if (st.choose && st.choose.pid === p && st.phase === 'play') st = chooseColor(st, p, cpuColor(st, p), cpuAttackTarget(st, p), Math.random, names);
+        if (st.press && st.press.pid === p && st.phase === 'play') st = pressAll(st, p, Math.random, names);
+        return st;
       });
-    }, 1000);
+    }, 1000, { chain: true });
     return () => clearCpuTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, game, names, soundOn]);
