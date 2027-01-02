@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canPlaceAt, cpuMove, cpuRespond, currentPlayer, newGame, nextRound, pendingAsk, placeDish, playSpecial, respondSkip, scrub, totals, type FCard, type FState, type Sink } from './engine';
+import { canPlaceAt, cpuMove, cpuRespond, currentPlayer, newGame, nextRound, pendingAsk, placeDish, playSpecial, respondSkip, scrub, totals, type FCard, type FState, type Sink, DISH_COUNTS_FROM_SHEETS } from './engine';
 
 const seeded = (seed = 7) => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const D: Record<number, number> = { 1: 11, 2: 11, 3: 11, 4: 11, 5: 10 }; // reparto de prueba (54)
@@ -23,10 +23,11 @@ describe('Friegas Tú', () => {
     expect(ok(-1, 2)).toBe(true); // I
     expect(ok(3, 3)).toBe(true); // L
   });
-  it('reparto: 3 cartas (5 con 2 jugadores) y exige 54 cacharros', () => {
+  it('reparto: 3 cartas (5 con 2 jugadores); hace falta algún cacharro', () => {
     expect(Object.values(newGame(['a', 'b', 'c'], { rounds: 1, dist: D }, seeded()).hands).every((h) => h.length === 3)).toBe(true);
     expect(Object.values(newGame(['a', 'b'], { rounds: 1, dist: D }, seeded()).hands).every((h) => h.length === 5)).toBe(true);
-    expect(() => newGame(['a', 'b'], { rounds: 1, dist: { 1: 3 } })).toThrow();
+    expect(() => newGame(['a', 'b'], { rounds: 1, dist: {} })).toThrow();
+    expect(newGame(['a', 'b'], { rounds: 1, dist: DISH_COUNTS_FROM_SHEETS }, seeded()).deck.length).toBe(60 + 10 - 10);
   });
   it('viene el casero: friegan los demás, uno se libra con Paso de fregar', () => {
     let g: FState = newGame(['a', 'b', 'c'], { rounds: 1, dist: D }, seeded());

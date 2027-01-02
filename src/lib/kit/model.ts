@@ -5,6 +5,7 @@
  * se guardan reducidas (data URL) y se adaptan al tamaño de la pieza con su encuadre
  * (recortar / encajar / estirar, posición y zoom), así que el tamaño de las cartas es libre.
  */
+import { DISH_COUNTS_FROM_SHEETS as FRIEGAS_DISH_COUNTS } from '../../games/friegas/engine';
 import { ACTIONS as MALTRAGO_ACTIONS } from '../../games/maltrago/engine';
 import { ARCADE_UNIQUE_CARDS, type ArcadeGameId } from '../arcadeStore';
 
@@ -124,8 +125,8 @@ export function cardSlots(id: ArcadeGameId): PieceSlot[] {
     if (id === 'flip7') Object.assign(slot, { count: flip7DefaultCount(s.key), countMax: 20 });
     if (id === 'skyjo') Object.assign(slot, { count: skyjoDefaultCount(s.key), countMax: 20 });
     if (id === 'siete_media') Object.assign(slot, { count: 1, countMax: 4, value: sieteDefaultValue(s.key) });
-    // Friegas Tú: el reglamento no dice cuántos cacharros hay de cada número; lo indica quien juega (54 en total).
-    if (id === 'friegas' && s.key.startsWith('dish-')) Object.assign(slot, { count: 0, countMax: 54 });
+    // Friegas Tú: 10 de cada número, contadas en las hojas de cartas del usuario (el reglamento dice 54 en total).
+    if (id === 'friegas' && s.key.startsWith('dish-')) Object.assign(slot, { count: 10, countMax: 60 });
     // UNO Show 'Em No Mercy: las instrucciones solo dicen «168 cartas»; quien juega indica cuántas hay de cada una.
     if (id === 'nomercy') Object.assign(slot, { count: 0, countMax: 40 });
     // La Cuenta: el reglamento no da los precios de las 48 tapas; quien juega indica cuántas hay de cada precio.
@@ -358,7 +359,7 @@ export const FIXED_DECKS: Partial<Record<ArcadeGameId, Record<string, number>>> 
 
 /** Friegas Tú: cacharros de cada número según el kit (las 10 especiales son fijas). */
 export const friegasDishes = (kit: GameKit): Record<number, number> =>
-  Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [n, Math.max(0, Math.round(kit.cards.counts[`dish-${n}`] ?? 0))]).filter(([, c]) => c > 0));
+  Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [n, Math.max(0, Math.round(kit.cards.counts[`dish-${n}`] ?? FRIEGAS_DISH_COUNTS[n]))]).filter(([, c]) => c > 0));
 
 /** La Cuenta: tapas por «tipo-precio» según el kit. */
 export const lacuentaTapas = (kit: GameKit): Record<string, number> =>
@@ -381,8 +382,7 @@ export function deckProblems(id: ArcadeGameId, kit: GameKit): string | null {
   }
   if (id === 'friegas') {
     const dishes = total - 10;
-    if (dishes !== 54)
-      return `Friegas Tú lleva 54 cartas de cacharro, pero el reglamento no dice cuántas hay de cada número. Indica en cada cacharro cuántas copias tiene tu caja (ahora suman ${dishes}).`;
+    if (dishes < 1) return 'Friegas Tú necesita cartas de cacharro: indica cuántas hay de cada número.';
   }
   if (id === 'lacuenta' && total - 52 !== 48)
     return `La Cuenta lleva 48 cartas de tapa, pero el reglamento no dice qué precio tiene cada una. Indica cuántas hay de cada tipo y precio según tu caja (ahora suman ${total - 52}).`;

@@ -206,17 +206,22 @@ export function ArcadeMatchSetupCard({
   const humansPlanned = selectedHumanIds.filter((id) => (savedPlayers ?? []).some((p) => p.id === id)).length + guests.length;
   const seatsPlanned = Math.min(maxPlayers, humansPlanned + cpuCount);
   const tooFew = humansPlanned > 0 && seatsPlanned < minPlayers;
-  // Si con los jugadores elegidos no se llega al mínimo del juego, se ponen solos los rivales CPU que faltan
-  // (solo se suben: si luego se eligen más jugadores, la cantidad de CPU la cambias tú).
-  const [autoCpu, setAutoCpu] = useState<number | null>(null);
+  // Los rivales CPU se ajustan solos a los jugadores elegidos: si no se llega al mínimo del juego se ponen los que
+  // faltan, y si con ellos se pasaría del máximo se quitan los que sobran. Siempre puedes cambiarlos a mano dentro de esos límites.
+  const cpuCap = Math.min(4, Math.max(0, maxPlayers - humansPlanned));
+  const [autoCpu, setAutoCpu] = useState<{ n: number; why: 'min' | 'max' } | null>(null);
   useEffect(() => {
-    if (noCpu || humansPlanned === 0) return;
-    const missing = minPlayers - humansPlanned;
-    const cap = Math.min(4, Math.max(0, maxPlayers - humansPlanned));
-    const want = Math.min(cap, missing);
+    if (noCpu) return;
+    if (cpuCountState > cpuCap) {
+      setCpuCount(cpuCap);
+      setAutoCpu({ n: cpuCap, why: 'max' });
+      return;
+    }
+    if (humansPlanned === 0) return;
+    const want = Math.min(cpuCap, minPlayers - humansPlanned);
     if (want > 0 && cpuCountState < want) {
       setCpuCount(want);
-      setAutoCpu(want);
+      setAutoCpu({ n: want, why: 'min' });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [humansPlanned, minPlayers, maxPlayers, noCpu]);
@@ -449,12 +454,14 @@ export function ArcadeMatchSetupCard({
                 <button
                   key={n}
                   type="button"
+                  disabled={n > cpuCap}
+                  title={n > cpuCap ? `Con ${humansPlanned} ${humansPlanned === 1 ? 'jugador' : 'jugadores'} no caben más de ${cpuCap} CPU (máximo ${maxPlayers} en total)` : undefined}
                   onClick={() => {
                     setCpuCount(n);
                     setAutoCpu(null);
                   }}
                   className={cn(
-                    'flex h-10 items-center justify-center rounded-xl border font-mono text-sm font-extrabold transition-all',
+                    'flex h-10 items-center justify-center rounded-xl border font-mono text-sm font-extrabold transition-all disabled:cursor-not-allowed disabled:opacity-30',
                     cpuCount === n
                       ? 'border-cyan-400 bg-cyan-500/20 text-cyan-200 shadow-sm'
                       : 'border-line bg-surface-2/50 text-zinc-400 hover:bg-surface-2',
@@ -464,9 +471,11 @@ export function ArcadeMatchSetupCard({
                 </button>
               ))}
             </div>
-            {autoCpu !== null && cpuCount === autoCpu && (
+            {autoCpu !== null && cpuCount === autoCpu.n && (
               <p className="mt-1.5 text-[11px] text-cyan-200">
-                {meta.title} necesita al menos {minPlayers} jugadores: se {autoCpu === 1 ? 'ha puesto 1 rival CPU' : `han puesto ${autoCpu} rivales CPU`} para completar la mesa.
+                {autoCpu.why === 'min'
+                  ? `${meta.title} necesita al menos ${minPlayers} jugadores: se ${autoCpu.n === 1 ? 'ha puesto 1 rival CPU' : `han puesto ${autoCpu.n} rivales CPU`} para completar la mesa.`
+                  : `${meta.title} admite como máximo ${maxPlayers} jugadores: ${autoCpu.n === 0 ? 'se han quitado los rivales CPU' : `se han dejado ${autoCpu.n} ${autoCpu.n === 1 ? 'rival CPU' : 'rivales CPU'}`} para no pasarse.`}
               </p>
             )}
           </div>

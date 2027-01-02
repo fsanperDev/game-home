@@ -162,15 +162,15 @@ function DistributionEditor() {
   const total = Object.values(dist).reduce((a, b) => a + b, 0);
   const set = (n: number, v: number) => {
     const next = structuredClone(kit);
-    next.cards.counts[`dish-${n}`] = Math.max(0, Math.min(DISH_TOTAL, Math.round(v || 0)));
+    next.cards.counts[`dish-${n}`] = Math.max(0, Math.min(60, Math.round(v || 0)));
     void saveKit(GAME, next);
   };
   return (
     <div className="space-y-2">
       <p className="text-sm font-extrabold text-zinc-50">Cartas de cacharro de tu caja</p>
       <p className="text-xs text-zinc-400">
-        Los cacharros van del 1 al 6. Ni el reglamento ni la editorial dicen cuántas cartas hay de cada número (solo que son 54): cuéntalas en tu caja y
-        apúntalas aquí una vez; se guardan en Piezas y sirven para todas las partidas.
+        Los cacharros van del 1 al 6. En tus hojas de cartas hay 10 de cada número (60 en total); el reglamento dice 54. Si tu caja tiene otras,
+        cámbialas aquí: se guardan en Piezas y sirven para todas las partidas.
       </p>
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
         {[1, 2, 3, 4, 5, 6].map((n) => (
@@ -178,13 +178,12 @@ function DistributionEditor() {
             <span className="flex size-7 items-center justify-center rounded-md font-mono font-black text-zinc-900" style={{ background: DISH_COLOR[n] }} title={DISH_NAME[n]}>
               {n}
             </span>
-            <input type="number" min={0} max={54} inputMode="numeric" value={dist[n] ?? 0} onChange={(e) => set(n, Number(e.target.value))} aria-label={`Cartas del número ${n}`} className="w-14 rounded-lg border border-line bg-surface-2 px-1.5 py-1 text-center font-mono text-zinc-100" />
+            <input type="number" min={0} max={60} inputMode="numeric" value={dist[n] ?? 0} onChange={(e) => set(n, Number(e.target.value))} aria-label={`Cartas del número ${n}`} className="w-14 rounded-lg border border-line bg-surface-2 px-1.5 py-1 text-center font-mono text-zinc-100" />
           </label>
         ))}
       </div>
-      <p className={cn('text-xs font-bold', total === DISH_TOTAL ? 'text-emerald-300' : 'text-amber-300')}>
-        Total: {total} de {DISH_TOTAL}
-        {total !== DISH_TOTAL && ' — tienen que sumar 54 para empezar.'}
+      <p className={cn('text-xs font-bold', total > 0 ? 'text-emerald-300' : 'text-amber-300')}>
+        Total: {total} cartas de cacharro{total === 0 ? ' — pon al menos una para empezar.' : total !== DISH_TOTAL ? ` (el reglamento dice ${DISH_TOTAL})` : ''}
       </p>
     </div>
   );
